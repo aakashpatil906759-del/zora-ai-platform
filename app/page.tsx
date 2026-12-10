@@ -15,7 +15,7 @@ const capabilities = [
     icon: "◉",
     title: "Adaptive AI interviews",
     description:
-      "A role-aware interviewer asks relevant questions, follows up on the candidate's answers and creates a structured transcript for review.",
+      "A role-aware interviewer asks relevant questions, follows up on the candidate&apos;s answers and creates a structured transcript for review.",
     tag: "Go beyond scripted questions",
   },
   {
@@ -62,7 +62,7 @@ export default function HomePage() {
             <div className="ki-kicker"><span className="ki-kicker-dot" /> AI TALENT INTELLIGENCE <span className="ki-kicker-divider">/</span> BUILT FOR INDIA</div>
             <h1>Prove what you can do.<br /><span>Get matched to work that fits.</span></h1>
             <p className="ki-hero-lead">
-              We're building an AI-powered talent network for India's technology workforce. Build a verified picture of your skills, complete role-specific assessments and meet startups looking for people who can do the work.
+              We're building an AI-powered talent network for India&apos;s technology workforce. Build a verified picture of your skills, complete role-specific assessments and meet startups looking for people who can do the work.
             </p>
             <div className="ki-hero-actions">
               <Link className="button button-primary ki-button-main" href="/signup">Join as a candidate <span aria-hidden="true">↗</span></Link>
@@ -93,7 +93,7 @@ export default function HomePage() {
                 <div className="ki-chat-content">
                   <div className="ki-chat-label">ZORA AI · INTERVIEWER</div>
                   <div className="ki-chat-bubble">You mentioned building REST APIs with FastAPI. How would you handle duplicate requests when a payment endpoint is retried?</div>
-                  <div className="ki-follow-up"><span>↳</span> Follow-up generated from the candidate's answer</div>
+                  <div className="ki-follow-up"><span>↳</span> Follow-up generated from the candidate&apos;s answer</div>
                 </div>
               </div>
               <div className="ki-candidate-answer">
@@ -121,7 +121,7 @@ export default function HomePage() {
           <div className="ki-section-heading">
             <span className="ki-section-eyebrow">A BETTER WAY TO GET HIRED</span>
             <h2>One profile. A clear signal.<br /><span>More relevant opportunities.</span></h2>
-            <p>We bring together AI interviews, practical assessments and a reusable skill record—so candidates don't have to start from zero for every similar role.</p>
+            <p>We bring together AI interviews, practical assessments and a reusable skill record—so candidates don&apos;t have to start from zero for every similar role.</p>
           </div>
           <div className="ki-journey-grid">
             <article className="ki-journey-card"><span className="ki-step">01 / BUILD</span><div className="ki-journey-icon ki-blue">▧</div><h3>Create your skill profile</h3><p>Upload your resume and portfolio. AI helps organise your experience into skills and project evidence that you can review.</p><div className="ki-journey-bottom">Resume + portfolio intelligence <span>↗</span></div></article>
@@ -152,7 +152,7 @@ export default function HomePage() {
           <div className="ki-ai-panel-copy">
             <span className="ki-section-eyebrow">AI WITH HUMAN ACCOUNTABILITY</span>
             <h2>AI does the heavy lifting.<br /><span>People stay in control.</span></h2>
-            <p>AI can organise evidence, ask relevant questions, summarise work samples and help recruiters find role-fit. It should not make unreviewable decisions about a person's future.</p>
+            <p>AI can organise evidence, ask relevant questions, summarise work samples and help recruiters find role-fit. It should not make unreviewable decisions about a person&apos;s future.</p>
             <ul className="ki-check-list">
               <li><span>✓</span> Candidates can review their extracted profile information.</li>
               <li><span>✓</span> Assessments use documented, role-specific rubrics.</li>
@@ -172,7 +172,7 @@ export default function HomePage() {
         </section>
 
         <section className="ki-section ki-employer-band">
-          <div><span className="ki-section-eyebrow">FOR INDIA'S STARTUP TEAMS</span><h2>Stop sorting hundreds of resumes.<br /><span>Start with people who can show the work.</span></h2><p>Define what the role needs. Review a shortlist with skill evidence, assessment context and clear fit explanations.</p></div>
+          <div><span className="ki-section-eyebrow">FOR INDIA&apos;S STARTUP TEAMS</span><h2>Stop sorting hundreds of resumes.<br /><span>Start with people who can show the work.</span></h2><p>Define what the role needs. Review a shortlist with skill evidence, assessment context and clear fit explanations.</p></div>
           <div className="ki-employer-actions"><Link className="button button-primary ki-button-main" href="/signup?role=employer">Create an employer account ↗</Link><span>Company verification required before talent discovery.</span></div>
         </section>
 
@@ -191,7 +191,7 @@ export default function HomePage() {
           <span className="ki-section-eyebrow">YOUR NEXT STEP STARTS HERE</span>
           <h2>Let your skills speak<br />with evidence.</h2>
           <p>Join the early network as a candidate or bring your next tech role to Zora.</p>
-          <div className="ki-hero-actions ki-cta-actions"><Link className="button button-light" href="/signup">Join the talent network ↗</Link><Link className="button button-outline-light" href="/signup?role=employer">I'm hiring</Link></div>
+          <div className="ki-hero-actions ki-cta-actions"><Link className="button button-light" href="/signup">Join the talent network ↗</Link><Link className="button button-outline-light" href="/signup?role=employer">I&apos;m hiring</Link></div>
           <small>Early product build · Initial focus: Indian technology roles</small>
         </section>
       </main>
