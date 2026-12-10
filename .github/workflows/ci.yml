@@ -1,15 +1,18 @@
 name: Zora CI
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
 permissions:
-  contents: read
+  contents: write
+
 jobs:
-  validate:
+  restore-and-validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
@@ -17,17 +20,45 @@ jobs:
       OPENAI_API_KEY: ci-placeholder-not-a-real-key
       OPENAI_MODEL: ci-placeholder
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Restore application source
-        run: bash scripts/restore-source.sh
+
+      - name: Restore application source and replace transport files with real source tree
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp README.md /tmp/zora-transport-readme.md
+          cp .github/workflows/ci.yml /tmp/zora-transport-ci.yml
+          cat .zora-upload/parts/part*.b64 | tr -d '\r\n' | base64 -d > /tmp/zora-source.tar.xz
+          tar -tJf /tmp/zora-source.tar.xz >/dev/null
+          tar -xJf /tmp/zora-source.tar.xz -C .
+          cp /tmp/zora-transport-readme.md README.md
+          cp /tmp/zora-transport-ci.yml .github/workflows/ci.yml
+          rm -rf .zora-upload scripts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Zora application source [skip ci]"
+            git push origin HEAD:main
+          fi
+
       - name: Install dependencies
         run: npm install
+
       - name: Type check
         run: npm run typecheck
+
       - name: Lint
         run: npm run lint
+
       - name: Production build
         run: npm run build
