@@ -41,7 +41,7 @@ export function SignupForm({ initialRole = "candidate" }: { initialRole?: Role }
   return (
     <form onSubmit={handleSubmit}>
       <div className="form-field">
-        <label>I'm joining as</label>
+        <label>I&apos;m joining as</label>
         <div className="role-picker">
           <label className="role-option"><input type="radio" name="role" value="candidate" checked={role === "candidate"} onChange={() => setRole("candidate")} /> Candidate</label>
           <label className="role-option"><input type="radio" name="role" value="employer" checked={role === "employer"} onChange={() => setRole("employer")} /> Employer</label>
