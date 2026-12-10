@@ -1,0 +1,85 @@
+# Zora project status
+
+**Current milestone:** Sprint 1 foundation + AI Interview Practice v0.1 + Candidate Profile v0.2 + AI Profile Assistant v0.1.
+
+## Present in this starter
+- Next.js App Router + TypeScript app shell.
+- Public landing page.
+- Candidate/employer signup and login UI.
+- Supabase browser/server clients and Next.js 16 session-refresh proxy.
+- Auth callback route.
+- Database trigger that creates profile rows on auth signup.
+- Public role allow-list (candidate/employer); admin is manual only.
+- Role-based candidate, employer and admin dashboard foundations.
+- Candidate profile editor with private resume upload.
+- Candidate-reviewed AI resume-text profile suggestions.
+- Server-action signup and safe Supabase configuration diagnostic.
+- Initial RLS policies and column-level update permissions.
+- PRD, architecture, sprint plan, Windows setup guide and AI coding rules.
+
+## Not yet implemented
+- Employer company verification screens and reviewer workflow.
+- Job creation, search and applications.
+- Assessment authoring, delivery, grading and code-execution adapter.
+- Human assessment review, appeals and skill passport.
+- Server-enforced search eligibility query (qualification + consent + validity + employer verification).
+- Automatic PDF/DOCX text extraction, voice AI interviews, official scoring/qualification assessments, matching, notifications and external integrations.
+- Production privacy notice, terms, consent management, rate limiting and security test suite.
+
+## Candidate profile and resume v0.2
+- Added a candidate profile editor for name, city, headline, professional summary, experience, skills, links, availability and expected salary range.
+- Added private resume upload to a per-user folder in the `candidate-resumes` Supabase Storage bucket (PDF/DOC/DOCX, max 10 MB).
+- Added SQL policies that allow a candidate to upload, read, update and delete only files under their own user-ID folder.
+- Added explicit employer-discovery preference. This is not sufficient for discoverability; the future search endpoint must also enforce role-specific qualification and consent.
+- Candidate dashboard now shows profile completion and links to the profile editor.
+
+## Signup diagnostics v0.2
+- Moved signup and login from browser-side Supabase calls to server actions to improve error handling and avoid exposing raw browser network failures.
+- Added user-friendly diagnostics for missing or unreachable Supabase configuration.
+- Added `/api/v1/system/health`, which reports environment-variable presence, project hostname and AI configuration status without exposing credentials. It does not authenticate, test upstream connectivity or test migrations.
+
+## AI Profile Assistant v0.1
+- Added a candidate-only AI profile extraction endpoint using the OpenAI Responses API and structured output.
+- Candidate must explicitly consent before resume text is sent to the configured AI provider.
+- Candidate pastes resume text; Zora suggests a headline, summary, skills with supporting evidence, project highlights and missing-information prompts.
+- Suggestions are shown for candidate review and are not automatically saved.
+- Skills from resume text remain self-reported / AI-extracted, not verified assessment results. No scoring, ranking, pass/fail or qualification decision is made.
+- Resume text and AI response are not stored in the Zora database; the request uses `store: false`.
+- Added a database-backed limit of six AI profile extractions per candidate per rolling hour; only request timestamps are stored.
+
+## AI Profile Assistant v0.1
+- Candidate-only, authenticated endpoint for resume-text profile extraction.
+- Requires explicit acknowledgement before sending resume text to the OpenAI API.
+- Structured response includes candidate-editable headline, summary, skills with evidence, project/experience highlights and missing-information questions.
+- Candidate must review suggestions and explicitly apply/save them; no direct AI database write.
+- No numeric score, ranking, pass/fail, verified skill or hiring recommendation.
+- Uses `store: false`; the Zora database stores neither input text nor model output.
+- Separate account-level limit of six requests per rolling hour; timestamps only.
+- Requires migration 0004 and `OPENAI_API_KEY` / `OPENAI_MODEL`.
+- Current limitation: candidate pastes resume text manually; automatic PDF/DOCX parsing is not implemented.
+
+## Verification performed in this environment
+- Project JSON files parsed successfully.
+- TypeScript syntax transpilation passed for the source files.
+- A full dependency-backed typecheck/build and live Supabase/OpenAI test were not completed because npm dependency installation timed out and live project credentials were not available.
+
+Do not treat this scaffold as production-ready until the missing modules and security review are complete.
+
+
+## AI-first brand and product refresh
+- The public landing page now presents Zora as an AI talent intelligence product for India.
+- Added illustrative AI interview and evidence scorecard UI (not connected to a live AI service).
+- Added six product capability cards: profile intelligence, adaptive AI interviews, practical assessments, reusable skill passport, explainable matching and employer hiring workspace.
+- Added a Mercor-inspired AI architecture plan with public-source notes and a phased technology recommendation.
+- Live AI services were not connected in the initial refresh; a bounded text practice interviewer was added in v0.1 below. Real-time audio, official assessment execution and talent matching remain unimplemented.
+
+## AI Interview Practice v0.1
+- Added a candidate-only Python Backend practice interview route.
+- Uses the OpenAI Responses API from a server-side route; API credentials remain server-side.
+- Uses structured JSON output for adaptive questions and qualitative learning feedback.
+- Limits each practice run to six candidate answers.
+- Adds an explicit data-use acknowledgement and explains provider retention at a high level.
+- Adds a database-backed limit of 20 AI turn requests per candidate per rolling hour; it records timestamps, not answer text.
+- Keeps transcript in browser memory; does not store it in the Zora database.
+- Does not score, rank, pass/fail, qualify or recommend candidates for employment.
+- This is a prototype; production-grade rate limiting, consent ledger, model evaluation, accessibility review and privacy/security review remain outstanding.

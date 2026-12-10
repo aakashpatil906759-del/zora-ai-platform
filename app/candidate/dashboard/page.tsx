@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { DashboardShell } from "@/components/dashboard-shell";
+import { requireRole } from "@/lib/auth/guards";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function CandidateDashboardPage() {
+  const profile = await requireRole("candidate");
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("candidate_profiles")
+    .select("city, headline, experience_years, skills, resume_path, github_url, portfolio_url, linkedin_url")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+
+  const values = [
+    Boolean(data?.city),
+    Boolean(data?.headline),
+    data?.experience_years !== null && data?.experience_years !== undefined,
+    Boolean(data?.skills?.length),
+    Boolean(data?.resume_path),
+    Boolean(data?.github_url || data?.portfolio_url || data?.linkedin_url),
+  ];
+  const completion = Math.round((values.filter(Boolean).length / values.length) * 100);
+
+  return (
+    <DashboardShell profile={profile} role="candidate" title="Candidate overview">
+      <div className="page-title"><div><h1>Hello, {profile.full_name.split(" ")[0]}.</h1><p>Your Zora profile is the starting point for a role-specific skill journey.</p></div><span className="pill pill-blue">Candidate workspace</span></div>
+      <div className="notice"><span aria-hidden="true">◆</span><div><strong>Zora qualification rule</strong><br/>You will appear in employer talent searches only after passing the relevant role-specific assessment and enabling employer discovery. You can build your profile and practise now.</div></div>
+      <div className="stats-grid"><div className="stat-card"><span>Profile completion</span><strong>{completion}%</strong></div><div className="stat-card"><span>Role qualifications</span><strong>0</strong></div><div className="stat-card"><span>Applications</span><strong>0</strong></div></div>
+      <section className="panel"><div className="panel-header"><div><h3>Build your professional profile</h3><p className="muted" style={{ margin: 0 }}>Add your skills, experience, portfolio and resume. You can review and edit everything Zora stores.</p></div><span className="pill pill-blue">Step 1</span></div><div className="profile-quick-grid"><div className="kv"><span>Full name</span><strong>{profile.full_name}</strong></div><div className="kv"><span>Email</span><strong>{profile.email}</strong></div><div className="kv"><span>Resume</span><strong>{data?.resume_path ? "Uploaded" : "Not uploaded"}</strong></div><div className="kv"><span>Discovery</span><strong>Locked until role qualification</strong></div></div><div className="panel-actions"><Link href="/candidate/profile" className="button button-primary">Complete my profile →</Link></div></section>
+      <section className="panel" id="assessments"><div className="panel-header"><div><h3>AI interview practice</h3><p className="muted" style={{ margin: 0 }}>Practise technical reasoning with Zora's adaptive AI interviewer.</p></div><span className="pill pill-blue">Practice only</span></div><div className="empty-state">This practice feature gives learning feedback but does not affect your official assessment or employer visibility.<br/><br/><Link href="/candidate/interview-practice" className="button button-primary">Start AI practice →</Link></div></section>
+      <section className="panel" id="applications"><div className="panel-header"><h3>My applications</h3><Link href="/" className="text-link">Explore Zora</Link></div><div className="empty-state">Your application activity will appear here after job applications are enabled.</div></section>
+    </DashboardShell>
+  );
+}

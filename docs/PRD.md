@@ -1,0 +1,105 @@
+# Zora — Product Requirements Document (MVP v1.1 — AI-first)
+
+## Product summary
+Zora is an India-first AI talent intelligence and hiring marketplace for technology startups. It combines candidate-approved profile intelligence, contextual AI interviews, practical skill assessments, reusable role-family qualifications and explainable talent matching. Verified employers discover qualified candidates and manage full-time and contract hiring. The product prioritizes trust, transparency and candidate benefit.
+
+## Initial market and scope
+- Geography: India.
+- Initial role families: Python Backend Developer and Full Stack Developer.
+- Hiring types: full-time and contract.
+- User roles: candidate, employer, administrator.
+- Candidate registration and standard assessments: free.
+- Primary revenue: employer-side placement fees and later employer subscriptions.
+
+## Core product rule: pass before discovery
+A candidate is searchable only when all conditions are true:
+1. The candidate passed the current approved assessment for the requested role family.
+2. The qualification is valid and not suspended or expired.
+3. The candidate has opted into employer discovery and the relevant data sharing.
+4. The employer is verified and authorized to view the profile.
+
+A Python Backend qualification does not imply qualification for unrelated job families. Candidates may create profiles and browse opportunities before passing. A candidate-initiated application may be introduced as a separately disclosed flow; it must not create general search visibility.
+
+## Personas
+### Candidate
+Wants free access, fair and role-relevant assessments, understandable feedback, transparent status, privacy controls, reassessment and an appeal process.
+
+### Employer
+A startup founder or recruiter who needs a relevant shortlist, practical assessment evidence, lower screening effort, salary/availability context and a clear hiring workflow.
+
+### Administrator / reviewer
+A trusted operator who verifies companies, reviews assessments, handles appeals, moderates jobs and audits important actions.
+
+## AI-first product model
+- Profile intelligence extracts skills, experience, projects and portfolio facts from candidate-approved sources; the candidate can review and correct extraction.
+- Role intelligence maps employer job descriptions to approved role families and competency blueprints.
+- AI interviews ask role-aware questions and adaptive follow-ups using candidate-approved context.
+- Practical work samples and code execution produce deterministic evidence; LLMs may summarize evidence but do not replace objective checks.
+- Evaluation produces competency-level evidence, uncertainty markers and reviewer notes.
+- Skill Passport reuses valid assessment evidence across related roles in the same competency family.
+- Matching explains role fit and required skills; the search gate is enforced server-side.
+
+## MVP functional requirements
+1. Email authentication and role-based accounts.
+2. Candidate profiles, skills, experience, resume and portfolio.
+3. Employer profiles and manual company verification.
+4. Job creation for full-time and contract roles.
+5. Application and shortlist workflows.
+6. Versioned assessment blueprints mapped to competencies and reusable role-family skill clusters.
+7. Practical tasks, safe isolated code execution and rubric-based evaluation.
+8. Contextual AI interview, human review, score explanation, appeals and reassessment policy.
+9. A role-specific qualification / Skill Passport record.
+10. Server-enforced employer search gate using qualification + validity + consent + employer verification.
+11. Audit events for role changes, company verification, results, appeals and access to private data.
+
+## Future product track (not MVP)
+A future expert-project marketplace may connect Indian specialists to paid AI training and evaluation work, such as model-output review, benchmark creation, domain-specific data creation and agent testing. This is a separate workflow from full-time/contract hiring and requires dedicated project QA, contracts, IP/confidentiality, payment, tax and dispute processes.
+
+## MVP non-goals
+- Payroll, escrow or contract-payment administration.
+- Automated employment contracts.
+- AI-only hiring or rejection decisions.
+- All-industry recruitment.
+- Proprietary proctoring based on facial emotion, accent or eye contact.
+- Enterprise ATS integrations before pilot validation.
+
+## AI interview principles
+- The candidate must be told when an AI interviewer is used.
+- Recording and transcription consent must be explicit and separate where required.
+- Questions should be grounded in the role and candidate-approved profile facts.
+- Candidate responses should be evaluated against a published competency rubric, not accent, pitch, facial expression, eye contact or inferred emotion.
+- A text-based or accessible alternative must be available.
+- AI-generated summaries must link to transcript or work-sample evidence and show uncertainty.
+- Model, prompt, role brief and rubric versions must be recorded for auditability.
+
+## Assessment principles
+- Assess real job competencies, not trick questions or prestige proxies.
+- Publish instructions, timing, allowed tools and evaluation criteria.
+- Maintain assessment version history.
+- Show competency-level evidence and reviewer status.
+- Distinguish automated checks from human-reviewed judgments.
+- Allow a reasonable accommodation and appeal route.
+- Calibrate difficulty and pass thresholds with qualified reviewers and pilot evidence; do not select a pass rate as a target.
+- Never infer work performance solely from a test score.
+
+## Trust and privacy requirements
+- Clear consent for profile visibility and employer sharing.
+- Candidate controls over discoverability.
+- Private resume and assessment storage.
+- Access minimization and retention/deletion process.
+- Server-side authorization and PostgreSQL RLS.
+- Auditable administrative actions.
+- Clear disclosure of AI assistance and external service providers.
+- No candidate charges for ordinary registration or assessments.
+
+## MVP success measures
+- Assessment completion and appeal rates.
+- Agreement between independent reviewers.
+- Employer interview rate from qualified shortlist.
+- Interview-to-offer conversion.
+- Candidate satisfaction and perceived fairness.
+- Employer repeat usage.
+- 30/90-day hiring outcome feedback, collected with appropriate consent.
+
+## Launch strategy
+Run a controlled pilot with a small number of tech startups and candidates in two role families. Manually review early assessment results, collect employer feedback and validate whether assessment evidence predicts interview and role-relevant outcomes before expanding or automating further.
