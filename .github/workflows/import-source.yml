@@ -4,14 +4,14 @@ on:
   push:
     branches: [main]
     paths:
-      - ".zora-upload/zora-source.tar.gz"
+      - ".zora-upload/parts/**"
 
 permissions:
   contents: write
 
 jobs:
   import-source:
-    if: github.event.head_commit.message == 'chore: upload Zora source archive'
+    if: github.event.head_commit.message == 'chore: upload Zora source archive parts'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -19,14 +19,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Extract application source
+      - name: Reassemble and extract source archive
         shell: bash
         run: |
-          test -f .zora-upload/zora-source.tar.gz
+          test -d .zora-upload/parts
+          cat .zora-upload/parts/part*.b64 | base64 -d > /tmp/zora-source.tar.gz
           mkdir -p .zora-upload/extracted
-          tar -xzf .zora-upload/zora-source.tar.gz -C .zora-upload/extracted
+          tar -xzf /tmp/zora-source.tar.gz -C .zora-upload/extracted
           rsync -a .zora-upload/extracted/ ./
           rm -rf .zora-upload
+          rm -f .github/workflows/import-source.yml
           test -f package.json
           test -f app/page.tsx
           test -f supabase/migrations/0001_initial.sql
