@@ -17,7 +17,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         <section className="auth-card">
           <span className="eyebrow">Create your account</span>
           <h1>Join Zora</h1>
-          <p>Choose how you'll use the platform. Candidate accounts are free.</p>
+          <p>Choose how you&apos;ll use the platform. Candidate accounts are free.</p>
           <SignupForm initialRole={initialRole} />
           <div className="auth-bottom">
             Already registered? <Link className="text-link" href="/login">Log in</Link>
