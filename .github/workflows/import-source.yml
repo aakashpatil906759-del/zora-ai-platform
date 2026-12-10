@@ -23,9 +23,9 @@ jobs:
         shell: bash
         run: |
           test -d .zora-upload/parts
-          cat .zora-upload/parts/part*.b64 | base64 -d > /tmp/zora-source.tar.gz
+          cat .zora-upload/parts/part*.b64 | base64 -d > /tmp/zora-source.tar.xz
           mkdir -p .zora-upload/extracted
-          tar -xzf /tmp/zora-source.tar.gz -C .zora-upload/extracted
+          tar -xJf /tmp/zora-source.tar.xz -C .zora-upload/extracted
           rsync -a .zora-upload/extracted/ ./
           rm -rf .zora-upload
           rm -f .github/workflows/import-source.yml
