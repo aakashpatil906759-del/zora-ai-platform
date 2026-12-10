@@ -62,7 +62,7 @@ export default function HomePage() {
             <div className="ki-kicker"><span className="ki-kicker-dot" /> AI TALENT INTELLIGENCE <span className="ki-kicker-divider">/</span> BUILT FOR INDIA</div>
             <h1>Prove what you can do.<br /><span>Get matched to work that fits.</span></h1>
             <p className="ki-hero-lead">
-              We're building an AI-powered talent network for India&apos;s technology workforce. Build a verified picture of your skills, complete role-specific assessments and meet startups looking for people who can do the work.
+              We&apos;re building an AI-powered talent network for India&apos;s technology workforce. Build a verified picture of your skills, complete role-specific assessments and meet startups looking for people who can do the work.
             </p>
             <div className="ki-hero-actions">
               <Link className="button button-primary ki-button-main" href="/signup">Join as a candidate <span aria-hidden="true">↗</span></Link>
