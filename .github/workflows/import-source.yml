@@ -1,0 +1,45 @@
+name: Import Zora source archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".zora-upload/zora-source.tar.gz"
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    if: github.event.head_commit.message == 'chore: upload Zora source archive'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract application source
+        shell: bash
+        run: |
+          test -f .zora-upload/zora-source.tar.gz
+          mkdir -p .zora-upload/extracted
+          tar -xzf .zora-upload/zora-source.tar.gz -C .zora-upload/extracted
+          rsync -a .zora-upload/extracted/ ./
+          rm -rf .zora-upload
+          test -f package.json
+          test -f app/page.tsx
+          test -f supabase/migrations/0001_initial.sql
+
+      - name: Commit application source
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "chore: import Zora application source"
+            git push origin HEAD:main
+          fi
