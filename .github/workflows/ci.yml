@@ -7,12 +7,12 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  restore-and-validate:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
@@ -22,43 +22,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Restore application source and replace transport files with real source tree
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp README.md /tmp/zora-transport-readme.md
-          cp .github/workflows/ci.yml /tmp/zora-transport-ci.yml
-          cat .zora-upload/parts/part*.b64 | tr -d '\r\n' | base64 -d > /tmp/zora-source.tar.xz
-          tar -tJf /tmp/zora-source.tar.xz >/dev/null
-          tar -xJf /tmp/zora-source.tar.xz -C .
-          cp /tmp/zora-transport-readme.md README.md
-          cp /tmp/zora-transport-ci.yml .github/workflows/ci.yml
-          rm -rf .zora-upload scripts
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Zora application source [skip ci]"
-            git push origin HEAD:main
-          fi
-
+          cache: npm
       - name: Install dependencies
         run: npm install
-
       - name: Type check
         run: npm run typecheck
-
       - name: Lint
         run: npm run lint
-
       - name: Production build
         run: npm run build
