@@ -31,7 +31,7 @@ export function PythonBackendAssessment() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
   useEffect(() => {
     if (!attempt || result) return;
     const timer = window.setInterval(() => setRemaining(getRemainingSeconds(attempt.expiresAt)), 1000);
