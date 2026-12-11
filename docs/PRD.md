@@ -103,3 +103,12 @@ A future expert-project marketplace may connect Indian specialists to paid AI tr
 
 ## Launch strategy
 Run a controlled pilot with a small number of tech startups and candidates in two role families. Manually review early assessment results, collect employer feedback and validate whether assessment evidence predicts interview and role-relevant outcomes before expanding or automating further.
+
+
+## Technical Assessment Engine v0.1
+- Initial Python Backend screen consists of 12 role-relevant scenario questions with a 30-minute server-side expiry.
+- Question answer keys remain private in PostgreSQL and are not returned to the candidate before submission.
+- Objective scores are calculated by a database function, never accepted from the browser.
+- Every submitted attempt is marked pending_review. A human reviewer must decide role qualification; no automatic pass/fail or employer-search visibility is granted.
+- A candidate may resume an active attempt, but cannot start another attempt while a review is pending or after qualification.
+- The current screen is an initial technical judgement filter, not a full practical coding assessment. A sandboxed code-execution stage and reviewer calibration are required before production use.
