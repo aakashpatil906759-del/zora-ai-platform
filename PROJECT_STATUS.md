@@ -94,3 +94,14 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - All new submissions remain pending_review. Objective scoring does not make a qualification decision and does not grant employer-search visibility.
 - Candidate can read only their own attempt and eligibility records. Direct insert/update grants are not issued for these tables.
 - Not yet implemented: reviewer queue and decision controls, appeals/reassessment policy, sandboxed coding tasks, threshold calibration, employer discovery/search gate, audit workflow and full security testing.
+
+
+## Admin human assessment review v0.1
+- Added a protected administrator review queue for pending Python Backend assessment attempts.
+- Reviewers can inspect candidate identity, submission time, objective score, selected/correct answers, competency labels and explanations.
+- Qualification decisions require written reviewer notes (10–3,000 characters) and an explicit approve/reject action.
+- Added migration 0007 with admin-only security-definer RPCs, row locking to prevent duplicate review, role-eligibility updates and an append-only assessment review audit table.
+- The browser/API role check is backed by a second independent admin-role check inside PostgreSQL. Candidates cannot directly update eligibility or write audit records.
+- Rejected candidates may currently retake; cooldown/reassessment policy, appeals, reviewer assignment and searchable audit viewer remain future work.
+- No employer talent discovery is enabled. Qualification alone must not create discoverability; verified employer access and candidate consent must also be enforced by a future search endpoint.
+- Apply migration 0007 after 0001–0006. The migration has not been executed against the live Supabase project in this environment.
