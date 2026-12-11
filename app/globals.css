@@ -498,3 +498,63 @@ h3 { margin: 0 0 8px; font-size: 17px; }
   .ai-draft-header { flex-direction: column; align-items: stretch; }
   .ai-draft-header .button { width: 100%; }
 }
+
+
+/* Zora role-specific technical assessment v0.1 */
+.assessment-page{display:grid;gap:18px}
+.assessment-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin:13px 0 5px}
+.assessment-title-row h1{max-width:800px;margin:10px 0 8px;font-size:clamp(30px,4vw,42px);letter-spacing:-1.4px}
+.assessment-title-row h1 span{color:var(--brand)}
+.assessment-title-row p{max-width:760px;margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.assessment-timer{display:grid;gap:5px;min-width:145px;padding:14px 17px;border:1px solid #dedff8;border-radius:13px;background:#f8f8ff}
+.assessment-timer small{color:#7779bd;font-size:9px;font-weight:850;letter-spacing:1px}
+.assessment-timer strong{color:#3d409f;font-size:25px;font-variant-numeric:tabular-nums}
+.assessment-timer.is-warning{border-color:#f4d8b1;background:#fff9ef}
+.assessment-timer.is-warning strong{color:#a45c16}
+.assessment-hero-card{display:grid;grid-template-columns:1.3fr .7fr;gap:22px;padding:26px;border:1px solid #e0e2f7;border-radius:17px;background:radial-gradient(circle at 100% 0%,#efefff,transparent 45%),white;box-shadow:0 8px 26px rgba(46,48,124,.05)}
+.assessment-hero-main h2{max-width:600px;margin:12px 0 9px;font-size:25px;line-height:1.18}
+.assessment-hero-main p,.assessment-hero-side p{color:var(--muted);font-size:12px;line-height:1.7}
+.assessment-facts{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:20px;color:#626b84;font-size:10px;font-weight:700}
+.assessment-hero-side{align-self:stretch;padding:18px;border:1px solid #e8e8f7;border-radius:13px;background:rgba(255,255,255,.78)}
+.assessment-hero-side strong{color:#343a61;font-size:13px}
+.assessment-instructions{padding:23px}
+.assessment-instructions ul{display:grid;gap:9px;margin:10px 0 18px;padding-left:20px;color:var(--muted);font-size:12px;line-height:1.65}
+.assessment-trust-note{margin:18px 0;padding:14px 15px;border:1px solid #e1e2fa;border-radius:11px;background:#f8f8ff}
+.assessment-trust-note strong{color:#4446a8;font-size:11px}
+.assessment-trust-note p{margin:6px 0 0;color:#66708b;font-size:11px;line-height:1.65}
+.assessment-footnote{margin:0;color:#9299aa;font-size:10px;line-height:1.6}
+.assessment-alert{margin:12px 0;padding:12px 14px;border:1px solid #f0d2c9;border-radius:10px;background:#fff6f3;color:#9c3c27;font-size:12px;line-height:1.6}
+.assessment-progress{height:7px;overflow:hidden;border-radius:99px;background:#e9eaf5}
+.assessment-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6867ed,#7ba4eb);transition:width .2s ease}
+.assessment-progress-label{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px}
+.assessment-question-list{display:grid;gap:15px}
+.assessment-question-card{padding:22px}
+.assessment-question-meta{display:flex;flex-wrap:wrap;gap:9px 15px;margin-bottom:13px;color:#8088a0;font-size:9px;font-weight:850;letter-spacing:.5px;text-transform:uppercase}
+.assessment-question-meta span:first-child{color:var(--brand)}
+.assessment-question-card h3{margin:0 0 17px;color:#252d48;font-size:16px;line-height:1.6;letter-spacing:-.2px}
+.assessment-options{display:grid;gap:9px}
+.assessment-option{display:grid;grid-template-columns:18px 28px 1fr;align-items:start;gap:10px;padding:12px;border:1px solid #e6e9f1;border-radius:10px;background:#fff;color:#535e78;cursor:pointer;font-size:11px;line-height:1.65;white-space:pre-wrap;transition:.15s ease}
+.assessment-option:hover{border-color:#c6c8f4;background:#fbfbff}
+.assessment-option.selected{border-color:#8887e9;background:#f6f6ff;box-shadow:0 0 0 2px #eeeeff}
+.assessment-option input{width:15px;height:15px;margin:2px 0 0;accent-color:#6262dc}
+.assessment-option-letter{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#f0f1f8;color:#666d85;font-size:10px;font-weight:850}
+.assessment-option.selected .assessment-option-letter{background:#e4e4ff;color:#5050b9}
+.assessment-submit-bar{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 17px;border:1px solid #e1e3f0;border-radius:13px;background:rgba(255,255,255,.97);box-shadow:0 9px 30px rgba(24,34,71,.11)}
+.assessment-submit-bar p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.assessment-result-summary{display:grid;grid-template-columns:.45fr 1.55fr;align-items:center;gap:22px;padding:23px}
+.assessment-result-summary>div:first-child{display:grid;gap:5px}
+.assessment-metric-label{color:var(--muted);font-size:10px;font-weight:750}
+.assessment-result-summary>div:first-child strong{color:#363a9b;font-size:35px;font-variant-numeric:tabular-nums}
+.assessment-result-summary small{color:#8a91a4;font-size:9px}
+.assessment-review-note{padding:15px;border:1px solid #f1dfbc;border-radius:11px;background:#fffbf2}
+.assessment-review-note strong{color:#835b20;font-size:11px}
+.assessment-review-note p{margin:6px 0 0;color:#796d5a;font-size:11px;line-height:1.65}
+.assessment-feedback-list{display:grid;gap:12px;margin-top:14px}
+.assessment-feedback-item{padding:13px;border:1px solid #eaecf3;border-radius:10px;background:#fbfcff}
+.assessment-feedback-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.assessment-feedback-top strong{color:#737b91;font-size:9px}
+.assessment-correct,.assessment-incorrect{font-size:9px;font-weight:800}
+.assessment-correct{color:#167a58}
+.assessment-incorrect{color:#a66320}
+.assessment-feedback-item p{margin:7px 0 0;color:#67728a;font-size:11px;line-height:1.7}
+@media(max-width:760px){.assessment-title-row{flex-direction:column}.assessment-hero-card,.assessment-result-summary{grid-template-columns:1fr}.assessment-submit-bar{align-items:stretch;flex-direction:column}.assessment-submit-bar .button{width:100%}.assessment-question-card{padding:17px}}
