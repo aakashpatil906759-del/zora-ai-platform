@@ -1,7 +1,7 @@
 -- ZORA DATABASE SETUP: MIGRATIONS 0001 THROUGH 0007
--- Run this file only on a fresh Zora Supabase database where the
--- foundation tables do not yet exist. Execute as one query in Supabase SQL Editor.
--- This is the ordered, combined content of the seven source migrations.
+-- Run only on a fresh Zora Supabase database where core tables do not exist.
+-- Run the entire file as one query in Supabase SQL Editor.
+-- Includes a safe backfill for Auth users who existed before profiles were created.
 
 -- ============================================================
 -- SOURCE MIGRATION: 0001_initial.sql
@@ -149,6 +149,34 @@ revoke all on function public.handle_new_user() from public, anon, authenticated
 -- This starter deliberately has no public policy for browsing other candidates,
 -- changing employer verification, or reading admin data. Add those only with
 -- verified-employer + assessment-eligibility + candidate-consent checks.
+
+
+
+-- Backfill profiles for Auth users who existed before this trigger was installed.
+-- Public metadata can create candidate/employer roles only; never admin.
+insert into public.profiles (id, role, full_name, email)
+select
+  u.id,
+  case when u.raw_user_meta_data ->> 'role' = 'employer'
+       then 'employer'::public.user_role
+       else 'candidate'::public.user_role end,
+  coalesce(
+    nullif(trim(coalesce(u.raw_user_meta_data ->> 'full_name', '')), ''),
+    split_part(coalesce(u.email, 'New user'), '@', 1)
+  ),
+  coalesce(u.email, '')
+from auth.users u
+on conflict (id) do nothing;
+
+insert into public.candidate_profiles (user_id)
+select p.id from public.profiles p
+where p.role = 'candidate'
+on conflict (user_id) do nothing;
+
+insert into public.employer_profiles (user_id)
+select p.id from public.profiles p
+where p.role = 'employer'
+on conflict (user_id) do nothing;
 
 
 -- ============================================================
