@@ -83,3 +83,14 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Keeps transcript in browser memory; does not store it in the Zora database.
 - Does not score, rank, pass/fail, qualify or recommend candidates for employment.
 - This is a prototype; production-grade rate limiting, consent ledger, model evaluation, accessibility review and privacy/security review remain outstanding.
+
+
+## Python Backend assessment engine v0.1
+- Added candidate-facing 30-minute Python Backend technical screen with 12 scenario questions covering Python correctness, async behaviour, transactions, API idempotency, query/index design, N+1 queries, validation, authorization, concurrency, integration testing and caching.
+- Added migration 0006 with private question answer keys, candidate-owned attempts and role eligibility records.
+- Candidate questions are delivered through a security-definer RPC that returns prompts/options but never answer keys.
+- The submission RPC derives identity from auth.uid(), checks attempt ownership/expiry/question IDs, scores answers in PostgreSQL, and returns explanations only after submission.
+- Each attempt is 30 minutes; an active attempt can be resumed. New attempts are blocked while role eligibility is pending human review or already qualified.
+- All new submissions remain pending_review. Objective scoring does not make a qualification decision and does not grant employer-search visibility.
+- Candidate can read only their own attempt and eligibility records. Direct insert/update grants are not issued for these tables.
+- Not yet implemented: reviewer queue and decision controls, appeals/reassessment policy, sandboxed coding tasks, threshold calibration, employer discovery/search gate, audit workflow and full security testing.
