@@ -558,3 +558,36 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .assessment-incorrect{color:#a66320}
 .assessment-feedback-item p{margin:7px 0 0;color:#67728a;font-size:11px;line-height:1.7}
 @media(max-width:760px){.assessment-title-row{flex-direction:column}.assessment-hero-card,.assessment-result-summary{grid-template-columns:1fr}.assessment-submit-bar{align-items:stretch;flex-direction:column}.assessment-submit-bar .button{width:100%}.assessment-question-card{padding:17px}}
+
+
+/* Zora human assessment review workspace */
+.assessment-review-queue{display:grid;gap:16px;margin:20px 0}
+.assessment-review-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.assessment-review-toolbar h2{margin:7px 0;font-size:22px;letter-spacing:-.5px}
+.assessment-review-toolbar p{max-width:680px;margin:0;color:var(--muted);font-size:12px;line-height:1.65}
+.assessment-review-count{display:grid;gap:2px;min-width:105px;padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.assessment-review-count strong{font-size:24px;color:#4143a7}
+.assessment-review-count span{font-size:9px;color:var(--muted)}
+.assessment-review-list{display:grid;gap:16px}
+.assessment-review-card{display:grid;gap:16px;padding:21px}
+.assessment-review-candidate{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.assessment-review-candidate h3{margin:7px 0 3px;font-size:18px}
+.assessment-review-candidate p{margin:0;color:var(--muted);font-size:11px}
+.assessment-review-score{display:grid;gap:3px;text-align:right}
+.assessment-review-score strong{font-size:25px;color:#3e409d;font-variant-numeric:tabular-nums}
+.assessment-review-score span{font-size:9px;color:var(--muted)}
+.assessment-review-meta{display:flex;flex-wrap:wrap;gap:8px 17px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:10px}
+.assessment-review-evidence summary{cursor:pointer;color:#3d4563;font-size:12px;font-weight:800}
+.assessment-review-evidence .assessment-feedback-list{margin-top:12px}
+.assessment-review-notes{display:grid;gap:8px}
+.assessment-review-notes strong{font-size:11px;color:#38415e}
+.assessment-review-notes textarea{width:100%;min-height:90px;padding:11px 12px;border:1px solid #dce2ee;border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:12px;line-height:1.6;resize:vertical}
+.assessment-review-notes textarea:focus{outline:none;border-color:#8584e7;box-shadow:0 0 0 3px #eeeeff}
+.assessment-review-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:13px;border-top:1px solid var(--line)}
+.assessment-review-actions>span{color:var(--muted);font-size:10px;line-height:1.5}
+.assessment-review-actions>div{display:flex;flex-wrap:wrap;gap:8px}
+.assessment-review-empty{padding:24px}
+.assessment-review-empty strong{font-size:14px}
+.assessment-review-empty p{color:var(--muted);font-size:12px;line-height:1.6}
+.assessment-success{padding:12px 14px;border:1px solid #bfe4d3;border-radius:10px;background:#f1fbf6;color:#236b4d;font-size:12px}
+@media(max-width:720px){.assessment-review-toolbar,.assessment-review-candidate,.assessment-review-actions{align-items:stretch;flex-direction:column}.assessment-review-count{width:100%}.assessment-review-score{text-align:left}.assessment-review-actions>div{display:grid;grid-template-columns:1fr}.assessment-review-actions .button{width:100%}}
