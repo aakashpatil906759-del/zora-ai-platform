@@ -591,3 +591,20 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .assessment-review-empty p{color:var(--muted);font-size:12px;line-height:1.6}
 .assessment-success{padding:12px 14px;border:1px solid #bfe4d3;border-radius:10px;background:#f1fbf6;color:#236b4d;font-size:12px}
 @media(max-width:720px){.assessment-review-toolbar,.assessment-review-candidate,.assessment-review-actions{align-items:stretch;flex-direction:column}.assessment-review-count{width:100%}.assessment-review-score{text-align:left}.assessment-review-actions>div{display:grid;grid-template-columns:1fr}.assessment-review-actions .button{width:100%}}
+
+/* Employer company verification */
+.employer-verification-panel{padding:24px}.employer-verification{display:grid;gap:18px}
+.employer-verification-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.employer-verification-heading h2{margin:7px 0;font-size:22px}.employer-verification-heading p{max-width:720px;margin:0;color:var(--muted);font-size:12px;line-height:1.65}
+.employer-verification-form{display:grid;gap:18px}.employer-verification-form .form-field{display:grid;gap:7px;margin:0}
+.employer-verification-form .form-field>span{font-size:11px;font-weight:750;color:#39425d}
+.employer-verification-form input,.employer-verification-form select{width:100%;min-height:43px;padding:10px 12px;border:1px solid #dce3ee;border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:12px}
+.employer-verification-form input:focus,.employer-verification-form select:focus{outline:none;border-color:#8584e7;box-shadow:0 0 0 3px #eeeeff}
+.employer-verification-form input:disabled,.employer-verification-form select:disabled{background:#f5f6fa;color:#7a8295}
+.employer-document-upload{display:grid;gap:10px;padding:16px;border:1px dashed #cbd4e5;border-radius:12px;background:#fafbff}
+.employer-document-upload strong{font-size:12px}.employer-document-upload p{max-width:760px;margin:5px 0;color:var(--muted);font-size:10px;line-height:1.65}
+.employer-document-upload input{max-width:100%;font-size:11px}.employer-verification-queue{display:grid;gap:16px;margin:22px 0}
+.employer-verification-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fafbff}
+.employer-verification-details div{display:grid;gap:4px;min-width:0}.employer-verification-details span{color:var(--muted);font-size:9px}
+.employer-verification-details strong{overflow-wrap:anywhere;color:#39425d;font-size:11px}
+@media(max-width:720px){.employer-verification-heading{flex-direction:column}.employer-verification-panel{padding:17px}.employer-verification-details{grid-template-columns:1fr}}

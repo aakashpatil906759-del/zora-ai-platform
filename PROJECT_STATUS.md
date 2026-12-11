@@ -105,3 +105,13 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Rejected candidates may currently retake; cooldown/reassessment policy, appeals, reviewer assignment and searchable audit viewer remain future work.
 - No employer talent discovery is enabled. Qualification alone must not create discoverability; verified employer access and candidate consent must also be enforced by a future search endpoint.
 - Apply migration 0007 after 0001–0006. The migration has not been executed against the live Supabase project in this environment.
+
+
+## Employer company verification v0.1
+- Added employer company verification form for legal name, business email, website, industry, company size, optional GSTIN and supporting PDF/JPG/PNG document (max 10 MB).
+- Added private `employer-verification-docs` storage bucket. Employers can upload/read only within their own user-ID folder; admins can read submitted evidence.
+- Added authenticated submission RPC and admin-only review RPC. Database functions independently check account role; browser-supplied roles are not trusted.
+- Added admin company verification queue with short-lived document links, approve/reject controls and mandatory reviewer notes.
+- Added append-only `company_verification_audit` records for decisions.
+- Job creation and candidate discovery remain locked. Employer verification alone is not sufficient for talent search; role-specific qualification and candidate consent are also required.
+- Requires applying Supabase migration 0008. This code change does not execute the migration against the live database.

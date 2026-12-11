@@ -112,3 +112,11 @@ Run a controlled pilot with a small number of tech startups and candidates in tw
 - Every submitted attempt is marked pending_review. A human reviewer must decide role qualification; no automatic pass/fail or employer-search visibility is granted.
 - A candidate may resume an active attempt, but cannot start another attempt while a review is pending or after qualification.
 - The current screen is an initial technical judgement filter, not a full practical coding assessment. A sandboxed code-execution stage and reviewer calibration are required before production use.
+
+
+## Employer verification v0.1
+- Employer accounts can submit legal company name, business email, website, industry, company size, optional GSTIN and one official supporting document.
+- Supporting documents are stored in a private Supabase Storage bucket with employer-folder upload/read access; administrators can read evidence for review.
+- Submission and review use authenticated database functions. Only employer accounts can submit and only explicitly provisioned administrators can approve or reject.
+- Every admin decision requires written notes and is appended to `company_verification_audit`.
+- This milestone does not enable job posting or candidate search. Search must still enforce verified employer + role qualification + current validity + candidate consent.
