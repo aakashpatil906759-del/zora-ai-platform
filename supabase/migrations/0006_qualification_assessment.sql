@@ -119,6 +119,7 @@ declare v_uid uuid:=auth.uid(); v_attempt public.assessment_attempts%rowtype;
 begin
  if v_uid is null then raise exception 'Authentication required'; end if;
  if not exists(select 1 from public.profiles where id=v_uid and role='candidate') then raise exception 'Candidate account required'; end if;
+ if exists(select 1 from public.candidate_role_eligibility where candidate_id=v_uid and role_family_slug='python-backend' and status in ('pending_review','qualified')) then raise exception 'Your current assessment is awaiting review or you are already qualified'; end if;
  if not exists(select 1 from public.assessment_questions where assessment_slug='python-backend' and version=1 and is_active=true) then raise exception 'Assessment is not configured'; end if;
  update public.assessment_attempts set status='expired' where candidate_id=v_uid and assessment_slug='python-backend' and status='in_progress' and expires_at<=now();
  select * into v_attempt from public.assessment_attempts where candidate_id=v_uid and assessment_slug='python-backend' and status='in_progress' and expires_at>now() order by started_at desc limit 1;
