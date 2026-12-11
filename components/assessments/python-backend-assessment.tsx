@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { AssessmentAttempt, AssessmentQuestion, AssessmentSubmissionResult, PythonBackendAssessment as AssessmentDefinition } from "@/lib/assessments/python-backend-v1";
 import { getRemainingSeconds } from "@/lib/assessments/python-backend-v1";
 
@@ -17,7 +17,7 @@ export function PythonBackendAssessment() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const response = await fetch("/api/v1/assessments/python-backend", { cache: "no-store" });
@@ -29,9 +29,9 @@ export function PythonBackendAssessment() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load assessment.");
     } finally { setLoading(false); }
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (!attempt || result) return;
     const timer = window.setInterval(() => setRemaining(getRemainingSeconds(attempt.expiresAt)), 1000);
@@ -122,7 +122,7 @@ export function PythonBackendAssessment() {
     <section className="panel assessment-instructions"><h3>Before you begin</h3><ul>{payload.assessment.instructions.map((line) => <li key={line}>{line}</li>)}</ul>
       <div className="assessment-trust-note"><strong>Trust commitment</strong><p>Zora does not use accent, facial expression, eye contact or inferred emotion to assess technical ability. A score will not automatically pass or reject you.</p></div>
       {error && <div className="assessment-alert">{error}</div>}
-      <button className="button button-primary" disabled={busy || eligibility === "qualified"} onClick={() => void start()}>{busy ? "Preparing..." : eligibility === "qualified" ? "Already qualified for this role" : payload.activeAttempt ? "Resume assessment" : "Start 30-minute assessment →"}</button>
+      <button className="button button-primary" disabled={busy || eligibility === "qualified" || eligibility === "pending_review"} onClick={() => void start()}>{busy ? "Preparing..." : eligibility === "qualified" ? "Already qualified for this role" : eligibility === "pending_review" ? "Awaiting human review" : payload.activeAttempt ? "Resume assessment" : "Start 30-minute assessment →"}</button>
     </section>
     <p className="assessment-footnote">This is Zora&apos;s first technical-screen pilot, not a complete production coding assessment. Automatic scoring does not grant employer-search eligibility.</p>
   </div>;
