@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { loginAccount } from "@/app/auth/actions";
 
 export function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -19,8 +17,9 @@ export function LoginForm() {
       const result = await loginAccount(email, password);
       setMessage(result.message);
       if (result.ok && result.redirectTo) {
-        router.replace(result.redirectTo);
-        router.refresh();
+        // Force a full request after the Server Action response has committed
+        // Supabase auth cookies. The destination then reads the fresh session.
+        window.location.assign(result.redirectTo);
       }
     } catch {
       setMessage("Zora could not complete login. Please try again.");
