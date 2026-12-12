@@ -116,7 +116,7 @@ export async function loginAccount(emailInput: string, password: string): Promis
 
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       const normalized = error.message.toLowerCase();
       if (normalized.includes("invalid login credentials")) {
@@ -127,7 +127,32 @@ export async function loginAccount(emailInput: string, password: string): Promis
       }
       return { ok: false, message: friendlyAuthError(error.message) };
     }
-    return { ok: true, message: "Signed in. Opening your Zora workspace…", redirectTo: "/dashboard" };
+
+    // Resolve the destination from the trusted database profile after the
+    // session has been established. Never trust the role sent by the browser.
+    const userId = authData.user?.id;
+    if (!userId) {
+      return { ok: false, message: "Login succeeded but Supabase did not return a user session. Please try again." };
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      console.error("Zora login profile lookup failed:", profileError?.message ?? "profile missing");
+      return { ok: false, message: "You are signed in, but Zora could not find your workspace profile. Ask an administrator to check your profiles table." };
+    }
+
+    const redirectTo = profile.role === "admin"
+      ? "/admin/dashboard"
+      : profile.role === "employer"
+        ? "/employer/dashboard"
+        : "/candidate/dashboard";
+
+    return { ok: true, message: "Signed in. Opening your Zora workspace…", redirectTo };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown login error";
     console.error("Zora login connection error:", message);
