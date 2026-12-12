@@ -6,7 +6,13 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
 
-  if (userError || !user) return null;
+  if (userError || !user) {
+    console.error("Zora auth session lookup failed:", {
+      error: userError?.message ?? null,
+      hasUser: Boolean(user),
+    });
+    return null;
+  }
 
   const { data, error } = await supabase
     .from("profiles")
@@ -14,7 +20,16 @@ export async function getCurrentProfile(): Promise<Profile | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error || !data) return null;
+  if (error || !data) {
+    // Server-side diagnostics only. Never expose user IDs or database details
+    // in the browser response, and never bypass the profiles RLS policy.
+    console.error("Zora profile lookup failed:", {
+      error: error?.message ?? null,
+      code: error?.code ?? null,
+      hasProfile: Boolean(data),
+    });
+    return null;
+  }
   return data as Profile;
 }
 
