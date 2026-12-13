@@ -129,3 +129,12 @@ Run a controlled pilot with a small number of tech startups and candidates in tw
 - A baseline screen alone is insufficient. Each expert track must include a practical work sample, published rubric, evidence-backed feedback and human review where needed.
 - Lab project applications must remain distinct from general employer discoverability; candidates apply or opt into sharing relevant evidence.
 - The detailed design is in `docs/AI_LAB_EXPERT_TRACK.md`.
+
+
+## AI Training & Evaluation Specialist assessment v1
+- Candidate screen: three short, difficult practical tasks completed within a 20-minute server-enforced window.
+- Tasks test blind model comparison and rubric discipline, factuality/safety auditing, and adversarial evaluation design.
+- Candidate responses are submitted as work samples and reviewed by a human; no AI-only pass/fail decision is made.
+- Reviewers score three competencies from 1–5: model judgment, factuality and safety reasoning, and evaluation design.
+- Qualification is permitted only when a human reviewer assigns at least 4/5 in every competency and records evidence-based notes. A score threshold is a guardrail, not an automatic qualification decision.
+- The scorecard and reviewer identity/time are stored with the assessment record. The track is a pilot and must be calibrated with qualified reviewers before production use.
