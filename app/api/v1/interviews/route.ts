@@ -45,16 +45,13 @@ export async function POST(request: Request) {
     if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now() + 5 * 60 * 1000) {
       return NextResponse.json({ error: "Choose an interview time at least five minutes in the future." }, { status: 400 });
     }
-    const { data: application, error: appError } = await supabase.from("job_applications")
-      .select("id,job_id,candidate_id,status").eq("id", applicationId).maybeSingle();
-    if (appError || !application || !["shortlisted", "interview"].includes(application.status)) {
-      return NextResponse.json({ error: "Only shortlisted candidates can be invited to interview." }, { status: 400 });
+    const { data: application, error: appError } = await supabase.rpc("employer_get_interview_application", { p_application_id: applicationId });
+    if (appError || !application) {
+      return NextResponse.json({ error: appError?.message.includes("verification") ? "Company verification is required." : "Only shortlisted applications owned by your company can receive interview invitations." }, { status: 400 });
     }
-    const { data: job } = await supabase.from("jobs").select("id").eq("id", application.job_id).eq("employer_id", user!.id).maybeSingle();
-    if (!job) return NextResponse.json({ error: "This application does not belong to your company." }, { status: 403 });
     const { data, error } = await supabase.from("job_interviews").insert({
-      application_id: application.id, job_id: application.job_id, employer_id: user!.id,
-      candidate_id: application.candidate_id, starts_at: date.toISOString(),
+      application_id: application.id, job_id: application.jobId, employer_id: user!.id,
+      candidate_id: application.candidateId, starts_at: date.toISOString(),
       duration_minutes: Number(durationMinutes), timezone, meeting_url: meetingUrl.trim(),
       message: typeof message === "string" ? message.trim() : "", status: "pending",
     }).select("id,status,starts_at").single();
