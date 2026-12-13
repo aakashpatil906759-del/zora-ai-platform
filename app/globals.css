@@ -670,3 +670,21 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .ai-expert-links a { color: var(--brand); font-size: 12px; font-weight: 700; }
 .ai-expert-consent-note { margin-top: 13px; font-size: 11px; }
 @media (max-width: 700px) { .ai-expert-search { grid-template-columns: 1fr; } .ai-expert-card-heading { align-items: flex-start; } }
+
+
+/* General job marketplace */
+.candidate-job-results,.employer-applicant-list{display:grid;gap:14px;margin-top:18px}
+.candidate-job-card,.employer-applicant-card{padding:18px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.candidate-job-card h3,.employer-applicant-card h4{margin:0 0 5px;font-size:16px}
+.candidate-job-card .ai-expert-card-heading p,.employer-applicant-card .ai-expert-card-heading p{margin:0;color:var(--muted);font-size:12px}
+.candidate-job-description{white-space:pre-wrap;color:var(--muted);font-size:13px;line-height:1.7;margin:14px 0}
+.candidate-apply-area{display:grid;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.candidate-apply-area .form-field{margin:0}
+.candidate-apply-area textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px}
+.candidate-consent{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:12px;line-height:1.5}
+.candidate-consent input{margin-top:2px}
+.employer-applicant-section{margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}
+.employer-applicant-actions{display:flex;align-items:end;gap:16px;margin-top:12px}
+.employer-applicant-actions .form-field{margin:0;min-width:190px}
+.employer-applicant-actions small{color:var(--muted);font-size:11px;padding-bottom:10px}
+@media(max-width:700px){.employer-applicant-actions{align-items:stretch;flex-direction:column}.employer-applicant-actions .form-field{min-width:0}}
