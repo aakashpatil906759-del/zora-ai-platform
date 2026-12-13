@@ -30,7 +30,7 @@ create policy "Verified job owners can schedule" on public.job_interviews
   and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='employer')
   and exists(select 1 from public.employer_profiles e where e.user_id=(select auth.uid()) and e.verification_status='verified')
   and exists(select 1 from public.jobs j where j.id=job_id and j.employer_id=(select auth.uid()))
-  and exists(select 1 from public.job_applications a where a.id=application_id and a.job_id=job_id and a.candidate_id=candidate_id and a.status in ('shortlisted','interview'))
+  and exists(select 1 from public.job_applications a where a.id=job_interviews.application_id and a.job_id=job_interviews.job_id and a.candidate_id=job_interviews.candidate_id and a.status in ('shortlisted','interview'))
   and status='pending'
  );
 create policy "Candidates respond to pending interviews" on public.job_interviews
