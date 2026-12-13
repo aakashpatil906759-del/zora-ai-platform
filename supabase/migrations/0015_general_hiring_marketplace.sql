@@ -1,4 +1,5 @@
 -- General hiring marketplace: broad role taxonomy, candidate applications and consent-gated employer review.
+alter table public.jobs add column if not exists employer_company_name text;
 alter table public.jobs drop constraint if exists jobs_role_family_check;
 alter table public.jobs add constraint jobs_role_family_check
   check (length(trim(role_family)) between 2 and 100);
