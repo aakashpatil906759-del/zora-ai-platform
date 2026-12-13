@@ -45,20 +45,20 @@ export async function POST(request: Request) {
     if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now() + 5 * 60 * 1000) {
       return NextResponse.json({ error: "Choose an interview time at least five minutes in the future." }, { status: 400 });
     }
-    const { data: application, error: appError } = await supabase.rpc("employer_get_interview_application", { p_application_id: applicationId });
-    if (appError || !application) {
-      return NextResponse.json({ error: appError?.message.includes("verification") ? "Company verification is required." : "Only shortlisted applications owned by your company can receive interview invitations." }, { status: 400 });
-    }
-    const { data, error } = await supabase.from("job_interviews").insert({
-      application_id: application.id, job_id: application.jobId, employer_id: user!.id,
-      candidate_id: application.candidateId, starts_at: date.toISOString(),
-      duration_minutes: Number(durationMinutes), timezone, meeting_url: meetingUrl.trim(),
-      message: typeof message === "string" ? message.trim() : "", status: "pending",
-    }).select("id,status,starts_at").single();
+    const { data, error } = await supabase.rpc("employer_schedule_interview", {
+      p_application_id: applicationId,
+      p_starts_at: date.toISOString(),
+      p_duration_minutes: Number(durationMinutes),
+      p_timezone: timezone,
+      p_meeting_url: meetingUrl.trim(),
+      p_message: typeof message === "string" ? message.trim() : "",
+    });
     if (error) {
       if (error.code === "23505") return NextResponse.json({ error: "An interview has already been proposed for this application." }, { status: 409 });
-      if (error.code === "42501") return NextResponse.json({ error: "Company verification is required to schedule interviews." }, { status: 403 });
-      throw error;
+      if (error.message.toLowerCase().includes("verification")) return NextResponse.json({ error: "Company verification is required." }, { status: 403 });
+      if (error.message.toLowerCase().includes("application")) return NextResponse.json({ error: "Only shortlisted applications owned by your company can receive interview invitations." }, { status: 400 });
+      console.error(error.message);
+      return NextResponse.json({ error: "Could not schedule interview." }, { status: 400 });
     }
     return NextResponse.json({ interview: data }, { status: 201 });
   } catch (error) {
