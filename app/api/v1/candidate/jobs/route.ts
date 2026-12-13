@@ -11,16 +11,13 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const q = (params.get("q") ?? "").trim().slice(0, 100);
     const location = (params.get("location") ?? "").trim().slice(0, 80);
-    let query = supabase.from("jobs").select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,published_at,employer_id")
+    let query = supabase.from("jobs").select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,published_at,employer_company_name")
       .eq("status", "published").order("published_at", { ascending: false }).limit(50);
     if (location) query = query.ilike("location", `%${location}%`);
     if (q) query = query.or(`title.ilike.%${q}%,role_family.ilike.%${q}%,description.ilike.%${q}%`);
     const { data, error } = await query;
     if (error) throw error;
-    const employerIds = [...new Set((data ?? []).map(j => j.employer_id))];
-    const { data: companies } = employerIds.length ? await supabase.from("employer_profiles").select("user_id,company_name,legal_company_name").in("user_id", employerIds) : { data: [] };
-    const names = new Map((companies ?? []).map(c => [c.user_id, c.legal_company_name || c.company_name || "Verified employer"]));
-    const jobs = (data ?? []).map(({ employer_id, ...job }) => ({ ...job, companyName: names.get(employer_id) ?? "Verified employer" }));
+    const jobs = (data ?? []).map(({ employer_company_name, ...job }) => ({ ...job, companyName: employer_company_name || "Verified employer" }));
     return NextResponse.json({ jobs });
   } catch (error) {
     console.error("Candidate jobs GET", error);
