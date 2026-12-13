@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EmployerApplicantList } from "@/components/employer/applicant-list";
 
 type Job = {
   id: string; title: string; role_family: string; employment_type: string;
@@ -57,13 +58,13 @@ export function EmployerJobsManager() {
   }
 
   return <section className="employer-jobs-manager">
-    <div className="panel-header"><div><span className="ki-section-eyebrow">HIRING WORKSPACE</span><h3>Create a job</h3><p className="muted">Only verified employers can publish jobs. Start with one of Zora&apos;s supported role families.</p></div></div>
+    <div className="panel-header"><div><span className="ki-section-eyebrow">HIRING WORKSPACE</span><h3>Create a job</h3><p className="muted">Only verified employers can publish jobs. Hire across technology, business, operations and specialist roles.</p></div></div>
     {error && <div className="assessment-alert" role="alert">{error}</div>}
     {message && <div className="assessment-success" role="status">{message}</div>}
     <div className="employer-job-form">
       <label className="form-field"><span>Job title *</span><input value={title} onChange={e=>setTitle(e.target.value)} maxLength={140} placeholder="e.g. Senior Python Backend Engineer"/></label>
       <div className="employer-job-grid">
-        <label className="form-field"><span>Role family *</span><select value={roleFamily} onChange={e=>setRoleFamily(e.target.value)}><option>Python Backend Developer</option><option>Full Stack Developer</option></select></label>
+        <label className="form-field"><span>Role family *</span><select value={roleFamily} onChange={e=>setRoleFamily(e.target.value)}><option>Software Engineer</option><option>Python Backend Developer</option><option>Full Stack Developer</option><option>Frontend Developer</option><option>Backend Developer</option><option>Data Analyst</option><option>Data Scientist</option><option>Machine Learning Engineer</option><option>DevOps Engineer</option><option>QA Engineer</option><option>Product Manager</option><option>UI/UX Designer</option><option>Sales Executive</option><option>Marketing Specialist</option><option>Customer Support</option><option>Operations Associate</option><option>Accountant / Finance</option><option>Human Resources</option><option>AI Training & Evaluation Specialist</option><option>Other</option></select></label>
         <label className="form-field"><span>Employment type *</span><select value={employmentType} onChange={e=>setEmploymentType(e.target.value)}><option value="full_time">Full-time</option><option value="contract">Contract</option></select></label>
         <label className="form-field"><span>Workplace *</span><select value={workplaceType} onChange={e=>setWorkplaceType(e.target.value)}><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option></select></label>
         <label className="form-field"><span>Location *</span><input value={location} onChange={e=>setLocation(e.target.value)} maxLength={120} placeholder="e.g. Pune, Maharashtra or India"/></label>
@@ -75,7 +76,7 @@ export function EmployerJobsManager() {
       <div className="employer-job-actions"><span>Publishing makes this job visible to signed-in Zora candidates. Candidate applications are not enabled yet.</span><div><button className="button button-secondary" disabled={saving} onClick={()=>void createJob(false)}>{saving?"Saving…":"Save draft"}</button><button className="button button-primary" disabled={saving} onClick={()=>void createJob(true)}>{saving?"Saving…":"Publish job"}</button></div></div>
     </div>
     <div className="employer-job-list"><div className="panel-header"><h3>Your jobs</h3><button className="button button-secondary" onClick={()=>void load()}>Refresh</button></div>
-      {loading ? <p className="muted">Loading jobs…</p> : jobs.length===0 ? <div className="empty-state">No jobs yet. Create a draft or publish your first opening.</div> : jobs.map(job=><article className="employer-job-card" key={job.id}><div><strong>{job.title}</strong><span className={"pill "+(job.status==="published"?"pill-green":"pill-amber")}>{job.status}</span></div><p>{job.role_family} · {job.employment_type==="full_time"?"Full-time":"Contract"} · {job.workplace_type} · {job.location}</p><small>{money(job.salary_min)} – {money(job.salary_max)} per year · Created {new Date(job.created_at).toLocaleDateString("en-IN")}</small></article>)}
+      {loading ? <p className="muted">Loading jobs…</p> : jobs.length===0 ? <div className="empty-state">No jobs yet. Create a draft or publish your first opening.</div> : jobs.map(job=><article className="employer-job-card" key={job.id}><div><strong>{job.title}</strong><span className={"pill "+(job.status==="published"?"pill-green":"pill-amber")}>{job.status}</span></div><p>{job.role_family} · {job.employment_type==="full_time"?"Full-time":"Contract"} · {job.workplace_type} · {job.location}</p><small>{money(job.salary_min)} – {money(job.salary_max)} per year · Created {new Date(job.created_at).toLocaleDateString("en-IN")}</small><EmployerApplicantList jobId={job.id}/></article>)}
     </div>
   </section>;
 }
