@@ -52,8 +52,8 @@ A trusted operator who verifies companies, reviews assessments, handles appeals,
 10. Server-enforced employer search gate using qualification + validity + consent + employer verification.
 11. Audit events for role changes, company verification, results, appeals and access to private data.
 
-## Future product track (not MVP)
-A future expert-project marketplace may connect Indian specialists to paid AI training and evaluation work, such as model-output review, benchmark creation, domain-specific data creation and agent testing. This is a separate workflow from full-time/contract hiring and requires dedicated project QA, contracts, IP/confidentiality, payment, tax and dispute processes.
+## AI lab expert marketplace (strategic product track)
+Zora will support both traditional hiring and AI-lab expert work. AI labs can source specialists for model-response evaluation, rubric-based data annotation, benchmark creation, domain-expert review, red-teaming and AI/ML engineering. This track uses project briefs, role-specific assessments, practical work samples, reviewer calibration, deliverable QA and candidate-controlled evidence sharing. It is not a generic gig board. Payments, escrow, contracts, IP assignment, tax handling and dispute operations remain out of scope until separately designed and implemented. See `docs/AI_LAB_EXPERT_TRACK.md` for the detailed product and assessment design.
 
 ## MVP non-goals
 - Payroll, escrow or contract-payment administration.
@@ -120,3 +120,12 @@ Run a controlled pilot with a small number of tech startups and candidates in tw
 - Submission and review use authenticated database functions. Only employer accounts can submit and only explicitly provisioned administrators can approve or reject.
 - Every admin decision requires written notes and is appended to `company_verification_audit`.
 - This milestone does not enable job posting or candidate search. Search must still enforce verified employer + role qualification + current validity + candidate consent.
+
+
+## Product direction update — AI lab expert workforce
+- The product roadmap now treats AI-lab expert work as a strategic first-class track alongside full-time and contract hiring.
+- Initial expert role family: AI Training and Evaluation Specialist.
+- Planned adjacent tracks: Domain Expert, AI Data and Benchmark Specialist, and AI Research / ML Engineer.
+- A baseline screen alone is insufficient. Each expert track must include a practical work sample, published rubric, evidence-backed feedback and human review where needed.
+- Lab project applications must remain distinct from general employer discoverability; candidates apply or opt into sharing relevant evidence.
+- The detailed design is in `docs/AI_LAB_EXPERT_TRACK.md`.
