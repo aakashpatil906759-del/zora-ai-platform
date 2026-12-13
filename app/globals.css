@@ -646,3 +646,27 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .assessment-review-scorecard>label{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,180px);gap:12px;align-items:center;font-size:14px;font-weight:650}
 .assessment-review-scorecard select{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--border,#dce2ef);border-radius:9px;background:white;color:inherit}
 @media(max-width:640px){.assessment-review-scorecard>label{grid-template-columns:1fr}}
+
+
+/* Employer AI expert discovery */
+.ai-expert-search { display: grid; grid-template-columns: minmax(0,1fr) minmax(180px,.55fr) auto; align-items: end; gap: 12px; margin: 20px 0; }
+.ai-expert-search .form-field { margin: 0; }
+.ai-expert-search .form-field span { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; }
+.ai-expert-search .form-field input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.ai-expert-results { display: grid; gap: 13px; margin-top: 18px; }
+.ai-expert-result-count { color: var(--muted); font-size: 12px; font-weight: 700; }
+.ai-expert-card { padding: 19px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+.ai-expert-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ai-expert-card-heading h4 { margin: 0 0 5px; font-size: 16px; }
+.ai-expert-card-heading p, .ai-expert-consent-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.ai-expert-meta { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 12px; color: var(--muted); font-size: 11px; }
+.ai-expert-skills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+.ai-expert-skills span { padding: 5px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); font-size: 11px; font-weight: 650; }
+.ai-expert-scorecard { margin-top: 15px; padding: 12px; border-radius: 10px; background: #f8f9fc; }
+.ai-expert-scorecard > strong { display: block; margin-bottom: 8px; font-size: 11px; }
+.ai-expert-scorecard > div { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 11px; }
+.ai-expert-scorecard b { color: var(--text); }
+.ai-expert-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 13px; }
+.ai-expert-links a { color: var(--brand); font-size: 12px; font-weight: 700; }
+.ai-expert-consent-note { margin-top: 13px; font-size: 11px; }
+@media (max-width: 700px) { .ai-expert-search { grid-template-columns: 1fr; } .ai-expert-card-heading { align-items: flex-start; } }
