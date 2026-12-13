@@ -132,3 +132,12 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Assessment standard is role-specific baseline screening plus realistic practical work samples, published rubrics, evidence-backed feedback and human review where appropriate.
 - AI-lab project work will have separate project briefs, candidate applications, deliverable QA and explicit terms. It will not silently grant general employer-search visibility.
 - This is product design only. The AI-lab expert assessment, project workflow, payments and contract tooling are not yet implemented.
+
+## AI Training & Evaluation Specialist assessment v0.1 (code pushed; migration pending)
+- Added a 75-minute practical work-sample assessment with four exercises: model-response comparison, factuality/uncertainty review, rubric scoring, and evaluation edge-case design.
+- Candidate page: `/candidate/ai-expert-assessment`; added candidate dashboard call-to-action and navigation.
+- Added migration `0012_ai_expert_assessment.sql` with candidate-owned attempts, server-side expiry, submission locking, and admin-only review RPCs.
+- Added admin review queue to the administrator dashboard. Human reviewer records notes and explicitly approves or rejects the expert-track qualification.
+- No LLM-generated score or automatic pass/fail is used in this assessment version. The current rubric is reviewed by a human.
+- This is an initial practical work-sample pilot, not yet a validated psychometric or hiring predictor. AI-assisted rubric feedback and benchmark calibration remain future work.
+- **Required before testing:** apply migration 0012 in the Supabase SQL Editor. This GitHub push does not apply the database migration automatically.
