@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const salaryMin = input.salaryMin === "" || input.salaryMin == null ? null : Number(input.salaryMin);
     const salaryMax = input.salaryMax === "" || input.salaryMax == null ? null : Number(input.salaryMax);
     if (title.length < 5 || title.length > 140) return NextResponse.json({ error: "Job title must be 5–140 characters." }, { status: 400 });
-    if (!["Python Backend Developer", "Full Stack Developer"].includes(String(roleFamily))) return NextResponse.json({ error: "Choose a supported role family." }, { status: 400 });
+    if (typeof roleFamily !== "string" || roleFamily.trim().length < 2 || roleFamily.trim().length > 100) return NextResponse.json({ error: "Choose a valid role family." }, { status: 400 });
     if (!["full_time", "contract"].includes(String(employmentType))) return NextResponse.json({ error: "Choose full-time or contract." }, { status: 400 });
     if (!["remote", "hybrid", "onsite"].includes(String(workplaceType))) return NextResponse.json({ error: "Choose remote, hybrid or onsite." }, { status: 400 });
     if (location.length < 2 || location.length > 120) return NextResponse.json({ error: "Enter a job location." }, { status: 400 });
