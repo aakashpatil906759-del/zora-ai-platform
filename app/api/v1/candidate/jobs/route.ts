@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profile?.role !== "candidate") return NextResponse.json({ error: "Candidate access required." }, { status: 403 });
     const params = new URL(request.url).searchParams;
-    const q = (params.get("q") ?? "").trim().slice(0, 100);
+    const q = (params.get("q") ?? "").trim().replace(/[^a-zA-Z0-9 ._+-]/g, " ").slice(0, 100);
     const location = (params.get("location") ?? "").trim().slice(0, 80);
     let query = supabase.from("jobs").select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,published_at,employer_company_name")
       .eq("status", "published").order("published_at", { ascending: false }).limit(50);
