@@ -57,7 +57,7 @@ export function EmployerJobsManager() {
   }
 
   return <section className="employer-jobs-manager">
-    <div className="panel-header"><div><span className="ki-section-eyebrow">HIRING WORKSPACE</span><h3>Create a job</h3><p className="muted">Only verified employers can publish jobs. Start with one of Zora's supported role families.</p></div></div>
+    <div className="panel-header"><div><span className="ki-section-eyebrow">HIRING WORKSPACE</span><h3>Create a job</h3><p className="muted">Only verified employers can publish jobs. Start with one of Zora&apos;s supported role families.</p></div></div>
     {error && <div className="assessment-alert" role="alert">{error}</div>}
     {message && <div className="assessment-success" role="status">{message}</div>}
     <div className="employer-job-form">
