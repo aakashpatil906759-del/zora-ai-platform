@@ -21,7 +21,7 @@ create index if not exists job_applications_candidate_idx on public.job_applicat
 create index if not exists job_applications_job_idx on public.job_applications(job_id,status,created_at desc);
 alter table public.job_applications enable row level security;
 revoke all on public.job_applications from anon, authenticated;
-grant select,insert,update on public.job_applications to authenticated;
+grant select,insert on public.job_applications to authenticated;
 create policy "Candidates read own applications" on public.job_applications
  for select to authenticated using(candidate_id=(select auth.uid()));
 create policy "Candidates apply to published jobs" on public.job_applications
