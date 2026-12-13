@@ -31,7 +31,7 @@ export async function PATCH(request:Request){
   const value=body as {attemptId?:unknown;answers?:unknown};
   if(typeof value.attemptId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.attemptId)||!value.answers||typeof value.answers!=="object"||Array.isArray(value.answers))return NextResponse.json({error:"Invalid submission."},{status:400});
   const {data,error}=await supabase.rpc("submit_ai_expert_assessment",{p_attempt_id:value.attemptId,p_answers:value.answers});
-  if(error){console.error("AI expert submission:",error.message);return NextResponse.json({error:error.message.includes("expired")?"Your assessment time expired.":"Complete all four exercises. Each answer must contain at least 30 characters."},{status:400});}
+  if(error){console.error("AI expert submission:",error.message);return NextResponse.json({error:error.message.includes("expired")?"Your assessment time expired.":"Complete all three exercises. Each answer must contain at least 50 characters."},{status:400});}
   return NextResponse.json(data);
  }catch(e){console.error(e);return NextResponse.json({error:"Could not submit assessment."},{status:500});}
 }
