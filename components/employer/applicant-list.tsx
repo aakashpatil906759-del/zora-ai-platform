@@ -1,5 +1,6 @@
 "use client";
 import { useCallback,useEffect,useState } from "react";
+import { ScheduleInterview } from "@/components/employer/schedule-interview";
 type Applicant={applicationId:string;candidateId:string;candidateName:string;candidateEmail:string;headline:string|null;city:string|null;experienceYears:number|null;skills:string[];portfolioUrl:string|null;linkedinUrl:string|null;githubUrl:string|null;availability:string|null;coverNote:string;status:string;appliedAt:string};
 const statuses=["shortlisted","interview","rejected","hired"];
 export function EmployerApplicantList({jobId}:{jobId:string}){
@@ -13,6 +14,7 @@ export function EmployerApplicantList({jobId}:{jobId:string}){
   {a.skills?.length>0&&<div className="ai-expert-skills">{a.skills.map(s=><span key={s}>{s}</span>)}</div>}
   {a.coverNote&&<p className="candidate-job-description">{a.coverNote}</p>}
   <div className="ai-expert-links">{a.portfolioUrl&&<a href={a.portfolioUrl} target="_blank" rel="noreferrer">Portfolio ↗</a>}{a.linkedinUrl&&<a href={a.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn ↗</a>}{a.githubUrl&&<a href={a.githubUrl} target="_blank" rel="noreferrer">GitHub ↗</a>}</div>
+  {a.status==="shortlisted"||a.status==="interview"?<ScheduleInterview applicationId={a.applicationId}/>:null}
   <div className="employer-applicant-actions"><label className="form-field"><span>Update hiring stage</span><select value={a.status} onChange={e=>void update(a.applicationId,e.target.value)} disabled={busy===a.applicationId}><option value="applied">Applied</option>{statuses.map(s=><option value={s} key={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><small>Applied {new Date(a.appliedAt).toLocaleDateString("en-IN")}</small></div>
  </article>)}</div>}</div>;
 }
