@@ -115,3 +115,12 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Added append-only `company_verification_audit` records for decisions.
 - Job creation and candidate discovery remain locked. Employer verification alone is not sufficient for talent search; role-specific qualification and candidate consent are also required.
 - Requires applying Supabase migration 0008. This code change does not execute the migration against the live database.
+
+## Employer job management v0.1
+- Added a jobs table for Python Backend Developer and Full Stack Developer roles, with full-time/contract type, remote/hybrid/onsite workplace, location, description, requirements, optional annual INR salary range and draft/published/closed status.
+- Job creation is restricted by PostgreSQL RLS to the authenticated employer who owns the record and whose company verification status is `verified`.
+- Added employer API for listing and creating jobs. The API independently checks the authenticated account role and current company verification status; database RLS remains the enforcement boundary.
+- Verified employers can save drafts or publish openings. Published jobs are visible to signed-in candidates; employers can read their own drafts.
+- Added candidate opportunity board at `/candidate/jobs` and navigation entry. Candidate job applications are not yet enabled, and job visibility does not expose candidate profiles.
+- Requires applying migration 0011 after migrations 0001–0010.
+- Not yet implemented: job editing/closing UI, applications, employer applicant review, notifications, job moderation and end-to-end security tests.
