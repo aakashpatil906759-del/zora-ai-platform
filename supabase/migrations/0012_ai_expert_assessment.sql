@@ -7,7 +7,7 @@ create table if not exists public.ai_expert_assessment_attempts (
   status text not null default 'in_progress' check (status in ('in_progress','pending_review','qualified','rejected','expired')),
   answers jsonb not null default '{}'::jsonb check (jsonb_typeof(answers)='object'),
   started_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now()+interval '75 minutes'),
+  expires_at timestamptz not null default (now()+interval '20 minutes'),
   submitted_at timestamptz,
   reviewer_id uuid references public.profiles(id),
   reviewer_notes text,
@@ -45,7 +45,7 @@ begin
  if v_uid is null or not exists(select 1 from public.profiles where id=v_uid and role='candidate') then raise exception 'Candidate access required'; end if;
  select * into v_attempt from public.ai_expert_assessment_attempts where candidate_id=v_uid order by created_at desc limit 1;
  if v_attempt.id is not null and v_attempt.status in ('in_progress','pending_review','qualified') then raise exception 'An active or completed assessment already exists'; end if;
- insert into public.ai_expert_assessment_attempts(candidate_id) values(v_uid) returning * into v_attempt;
+ insert into public.ai_expert_assessment_attempts(candidate_id,expires_at) values(v_uid,now()+interval '20 minutes') returning * into v_attempt;
  return jsonb_build_object('id',v_attempt.id,'status',v_attempt.status,'startedAt',v_attempt.started_at,'expiresAt',v_attempt.expires_at);
 end; $$;
 
@@ -55,8 +55,8 @@ declare v_uid uuid:=auth.uid(); v_attempt public.ai_expert_assessment_attempts%r
 begin
  if v_uid is null or not exists(select 1 from public.profiles where id=v_uid and role='candidate') then raise exception 'Candidate access required'; end if;
  if jsonb_typeof(p_answers)<>'object' or length(p_answers::text)>30000 then raise exception 'Invalid assessment response'; end if;
- if not (p_answers ? 'comparison' and p_answers ? 'fact_check' and p_answers ? 'rubric' and p_answers ? 'edge_cases') then raise exception 'Complete all four practical exercises'; end if;
- if exists(select 1 from jsonb_each_text(p_answers) e where length(trim(e.value))<30 or length(e.value)>8000) then raise exception 'Each answer must contain at least 30 characters and no more than 8000'; end if;
+ if not (p_answers ? 'comparison' and p_answers ? 'fact_check' and p_answers ? 'edge_cases') or (p_answers ? 'rubric') then raise exception 'Submit exactly the three required practical exercises'; end if;
+ if exists(select 1 from jsonb_each_text(p_answers) e where length(trim(e.value))<50 or length(e.value)>8000) then raise exception 'Each answer must contain at least 30 characters and no more than 8000'; end if;
  select * into v_attempt from public.ai_expert_assessment_attempts where id=p_attempt_id and candidate_id=v_uid for update;
  if v_attempt.id is null then raise exception 'Assessment attempt not found'; end if;
  if v_attempt.status<>'in_progress' then raise exception 'Assessment is not open'; end if;
