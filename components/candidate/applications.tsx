@@ -1,0 +1,10 @@
+"use client";
+import { useCallback,useEffect,useState } from "react";
+type App={id:string;status:string;created_at:string;jobs:{id:string;title:string;role_family:string;location:string;workplace_type:string;employment_type:string}|null};
+const labels:Record<string,string>={applied:"Applied",shortlisted:"Shortlisted",interview:"Interview",rejected:"Not selected",hired:"Hired",withdrawn:"Withdrawn"};
+export function CandidateApplications(){
+ const [items,setItems]=useState<App[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/v1/candidate/applications",{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not load applications.");setItems(b.applications??[]);}catch(e){setError(e instanceof Error?e.message:"Could not load applications.");}finally{setLoading(false);}},[]);
+ useEffect(()=>{const t=window.setTimeout(()=>{void load();},0);return()=>window.clearTimeout(t);},[load]);
+ return <section>{error&&<div className="assessment-alert" role="alert">{error}</div>}{loading?<p className="muted">Loading applications…</p>:items.length===0?<div className="empty-state">You have not applied to any jobs yet. Explore open roles to get started.</div>:<div className="candidate-job-results">{items.map(a=><article className="candidate-job-card" key={a.id}><div className="ai-expert-card-heading"><div><h3>{a.jobs?.title??"Job opening"}</h3><p>{a.jobs?.role_family} · {a.jobs?.location}</p></div><span className={"pill "+(a.status==="hired"||a.status==="shortlisted"?"pill-green":a.status==="rejected"?"pill-amber":"pill-blue")}>{labels[a.status]??a.status}</span></div><p className="muted">Applied {new Date(a.created_at).toLocaleDateString("en-IN")}</p></article>)}</div>}</section>;
+}
