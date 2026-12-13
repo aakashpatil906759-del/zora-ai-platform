@@ -1,6 +1,6 @@
 # Zora project status
 
-**Current milestone:** Sprint 1 foundation + AI Interview Practice v0.1 + Candidate Profile v0.2 + AI Profile Assistant v0.1.
+**Current milestone:** Employer job management v0.1; next strategic track is AI Lab Expert assessment and project marketplace.
 
 ## Present in this starter
 - Next.js App Router + TypeScript app shell.
@@ -124,3 +124,11 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Added candidate opportunity board at `/candidate/jobs` and navigation entry. Candidate job applications are not yet enabled, and job visibility does not expose candidate profiles.
 - Requires applying migration 0011 after migrations 0001–0010.
 - Not yet implemented: job editing/closing UI, applications, employer applicant review, notifications, job moderation and end-to-end security tests.
+
+
+## AI Lab Expert product direction (design milestone)
+- Added `docs/AI_LAB_EXPERT_TRACK.md` defining Zora's two-sided talent marketplace: traditional employer hiring plus AI-lab expert projects.
+- Initial expert track is AI Training and Evaluation Specialist, with planned extensions for Domain Experts, AI Data and Benchmark Specialists, and AI Research / ML Engineers.
+- Assessment standard is role-specific baseline screening plus realistic practical work samples, published rubrics, evidence-backed feedback and human review where appropriate.
+- AI-lab project work will have separate project briefs, candidate applications, deliverable QA and explicit terms. It will not silently grant general employer-search visibility.
+- This is product design only. The AI-lab expert assessment, project workflow, payments and contract tooling are not yet implemented.
