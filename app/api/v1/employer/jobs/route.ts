@@ -48,7 +48,9 @@ export async function POST(request: Request) {
     if (location.length < 2 || location.length > 120) return NextResponse.json({ error: "Enter a job location." }, { status: 400 });
     if (description.length < 80 || description.length > 10000) return NextResponse.json({ error: "Job description must be 80–10,000 characters." }, { status: 400 });
     if ((salaryMin !== null && (!Number.isSafeInteger(salaryMin) || salaryMin < 0)) || (salaryMax !== null && (!Number.isSafeInteger(salaryMax) || salaryMax < 0)) || (salaryMin !== null && salaryMax !== null && salaryMax < salaryMin)) return NextResponse.json({ error: "Enter a valid annual salary range in INR." }, { status: 400 });
-    const { data, error } = await supabase.from("jobs").insert({ employer_id: user!.id, title, role_family: roleFamily, employment_type: employmentType, workplace_type: workplaceType, location, description, requirements, salary_min: salaryMin, salary_max: salaryMax, status: input.publish === true ? "published" : "draft", published_at: input.publish === true ? new Date().toISOString() : null }).select("id,title,status").single();
+    const { data: company } = await supabase.from("employer_profiles").select("legal_company_name,company_name").eq("user_id", user!.id).maybeSingle();
+    const companyName = company?.legal_company_name || company?.company_name || "Verified employer";
+    const { data, error } = await supabase.from("jobs").insert({ employer_id: user!.id, employer_company_name: companyName, title, role_family: roleFamily, employment_type: employmentType, workplace_type: workplaceType, location, description, requirements, salary_min: salaryMin, salary_max: salaryMax, status: input.publish === true ? "published" : "draft", published_at: input.publish === true ? new Date().toISOString() : null }).select("id,title,status").single();
     if (error) throw error;
     return NextResponse.json({ job: data }, { status: 201 });
   } catch (error) {
