@@ -72,7 +72,8 @@ export async function GET(request: Request) {
     if(jobId) query=query.eq("job_id",jobId);
     const {data,error}=await query.order("created_at",{ascending:false}).limit(100);
     if(error)throw error;
-    return NextResponse.json({interviews:data??[]},{headers:{"Cache-Control":"no-store"}});
+    const visible=(data??[]).map(item=>role==="employer"&&item.status!=="submitted"?{...item,transcript:[]}:item);
+    return NextResponse.json({interviews:visible},{headers:{"Cache-Control":"no-store"}});
   } catch(error) { console.error("Job AI interviews GET",error); return NextResponse.json({error:"Could not load AI interviews. Apply migration 0019."},{status:503}); }
 }
 
@@ -104,6 +105,9 @@ export async function POST(request: Request) {
       if(answerCount>=6)return NextResponse.json({error:"The interview has reached its six-answer limit."},{status:409});
       transcript=[...transcript,{role:"user",content:body.answer.trim()}]; answerCount++;
     }
+    const {data:usageAllowed,error:usageError}=await supabase.rpc("consume_ai_interview_turn");
+    if(usageError){console.error("AI interviewer rate limiter unavailable",usageError.message);return NextResponse.json({error:"AI interview usage controls are unavailable. Apply the required database migrations."},{status:503});}
+    if(usageAllowed!==true)return NextResponse.json({error:"You have reached the AI interview usage limit. Please try again later."},{status:429});
     const turn=await askAI(job,transcript,answerCount);
     if(answerCount<6 && turn.session_complete)return NextResponse.json({error:"The interviewer ended the session too early. Please retry."},{status:502});
     if(answerCount>=6 && !turn.session_complete)return NextResponse.json({error:"The interviewer did not complete the session. Please retry."},{status:502});
