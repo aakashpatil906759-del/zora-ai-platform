@@ -708,3 +708,16 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .employer-transcript{max-height:420px;padding:12px 0}
 .job-ai-room .interview-feedback{position:static}
 @media(max-width:650px){.job-ai-room{padding:15px}.job-ai-room-top{flex-direction:column}}
+
+/* Voice controls and human interview review */
+.voice-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.voice-tools .button{min-height:38px}
+.employer-ai-report,.employer-human-scorecard{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcff}
+.employer-ai-report h5,.employer-human-scorecard h5{margin:0;color:#39425d;font-size:12px}
+.employer-ai-report p,.employer-human-scorecard p{margin:0;color:var(--muted);font-size:11px;line-height:1.65}
+.employer-ai-report ul{margin:5px 0 0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.7}
+.employer-human-scorecard label{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);align-items:center;gap:12px;color:#46516b;font-size:11px;font-weight:700;text-transform:capitalize}
+.employer-human-scorecard select,.employer-human-scorecard textarea{width:100%;min-height:39px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:11px}
+.employer-human-scorecard .reviewer-notes-field{grid-template-columns:1fr}
+.employer-human-scorecard .reviewer-notes-field textarea{resize:vertical}
+@media(max-width:650px){.employer-human-scorecard label{grid-template-columns:1fr}}

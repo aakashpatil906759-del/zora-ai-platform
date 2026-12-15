@@ -61,7 +61,7 @@ export async function GET(request: Request) {
   try {
     const {supabase,user,role,response}=await context(); if(response)return response;
     const url=new URL(request.url), applicationId=url.searchParams.get("applicationId"), jobId=url.searchParams.get("jobId");
-    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements)");
+    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,employer_review,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements)");
     if(role==="candidate") query=query.eq("candidate_id",user!.id);
     else {
       const {data:employer}=await supabase.from("employer_profiles").select("verification_status").eq("user_id",user!.id).maybeSingle();
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
     if(jobId) query=query.eq("job_id",jobId);
     const {data,error}=await query.order("created_at",{ascending:false}).limit(100);
     if(error)throw error;
-    const visible=(data??[]).map(item=>role==="employer"&&item.status!=="submitted"?{...item,transcript:[],ai_report:null}:item);
+    const visible=(data??[]).map(item=>role==="employer"&&item.status!=="submitted"?{...item,transcript:[],ai_report:null,employer_review:null}:role==="candidate"?{...item,employer_review:null}:item);
     return NextResponse.json({interviews:visible},{headers:{"Cache-Control":"no-store"}});
   } catch(error) { console.error("Job AI interviews GET",error); return NextResponse.json({error:"Could not load AI interviews. Apply migration 0019."},{status:503}); }
 }
@@ -81,6 +81,16 @@ export async function POST(request: Request) {
   try {
     const {supabase,user,role,response}=await context(); if(response)return response;
     const body=await request.json() as Record<string,unknown>;
+    if(body.action==="employer_review") {
+      if(role!=="employer")return NextResponse.json({error:"Employer access required."},{status:403});
+      if(typeof body.interviewId!=="string"||typeof body.notes!=="string"||body.notes.trim().length<10||body.notes.length>3000)return NextResponse.json({error:"Add reviewer notes between 10 and 3,000 characters."},{status:400});
+      const scoreKeys=["technical_reasoning","practical_execution","tradeoff_judgment"] as const;
+      const scores=body.scores as Record<string,unknown>|undefined;
+      if(!scores||scoreKeys.some(key=>!Number.isInteger(scores[key])||Number(scores[key])<1||Number(scores[key])>5))return NextResponse.json({error:"Score each competency from 1 to 5."},{status:400});
+      const {data,error}=await supabase.rpc("employer_save_job_ai_interview_review",{p_interview_id:body.interviewId,p_notes:body.notes.trim(),p_scores:scores});
+      if(error){console.error("Employer interview review failed",error.message);return NextResponse.json({error:"Could not save the human review. Confirm migration 0021 is applied and the interview is submitted."},{status:400});}
+      return NextResponse.json({review:data});
+    }
     if(body.action==="invite") {
       if(role!=="employer")return NextResponse.json({error:"Only employers can invite candidates."},{status:403});
       if(typeof body.applicationId!=="string")return NextResponse.json({error:"Application ID is required."},{status:400});
