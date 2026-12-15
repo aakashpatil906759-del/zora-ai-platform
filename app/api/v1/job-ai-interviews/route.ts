@@ -61,7 +61,7 @@ export async function GET(request: Request) {
   try {
     const {supabase,user,role,response}=await context(); if(response)return response;
     const url=new URL(request.url), applicationId=url.searchParams.get("applicationId"), jobId=url.searchParams.get("jobId");
-    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements)");
+    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements)");
     if(role==="candidate") query=query.eq("candidate_id",user!.id);
     else {
       const {data:employer}=await supabase.from("employer_profiles").select("verification_status").eq("user_id",user!.id).maybeSingle();
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
     if(jobId) query=query.eq("job_id",jobId);
     const {data,error}=await query.order("created_at",{ascending:false}).limit(100);
     if(error)throw error;
-    const visible=(data??[]).map(item=>role==="employer"&&item.status!=="submitted"?{...item,transcript:[]}:item);
+    const visible=(data??[]).map(item=>role==="employer"&&item.status!=="submitted"?{...item,transcript:[],ai_report:null}:item);
     return NextResponse.json({interviews:visible},{headers:{"Cache-Control":"no-store"}});
   } catch(error) { console.error("Job AI interviews GET",error); return NextResponse.json({error:"Could not load AI interviews. Apply migration 0019."},{status:503}); }
 }
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     if(!turn.session_complete)transcript=[...transcript,{role:"assistant",content:turn.question+"\n\nCompetency: "+turn.competency}];
     const {error:saveError}=await supabase.rpc("candidate_save_job_ai_interview",{
       p_interview_id:body.interviewId,p_transcript:transcript,p_answer_count:answerCount,
-      p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?"job-ai-interview-v1":""
+      p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?"job-ai-interview-v1":"",p_report:turn.session_complete?{summary:turn.feedback_summary,strengths:turn.strengths,improvement_areas:turn.improvement_areas,next_steps:turn.next_steps}:null
     });
     if(saveError){console.error("Interview save failed",saveError.message);return NextResponse.json({error:"Could not save your interview. Please retry."},{status:503});}
     return NextResponse.json({turn,answerCount,transcript},{headers:{"Cache-Control":"no-store"}});
