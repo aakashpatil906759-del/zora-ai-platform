@@ -1,30 +1,37 @@
 # Zora Job AI Interview v1
 
-## Scope
-An employer with a verified company account can invite a shortlisted candidate to a short, job-specific AI interview. The candidate must explicitly consent before starting. The interviewer asks one adaptive technical question at a time, for up to six candidate answers. The candidate sees qualitative feedback after submission. The employer can review the submitted transcript through the employer interview list.
+## Candidate experience
+- Employer invites a shortlisted candidate to a job-specific interview.
+- Candidate sees the AI disclosure and consent notice before starting.
+- Up to six adaptive technical questions are generated from the job description and requirements.
+- Candidate can type answers or use optional browser speech recognition to dictate answers.
+- Browser speech synthesis can read the latest question aloud.
+- Candidate can continue an in-progress interview and view the qualitative report after submission.
 
-## Frontend
-- Employer applicant cards show an AI interview invitation action for shortlisted/interview-stage applicants.
-- Candidate dashboard includes a job AI interview invitation list and an interview room.
-- Candidate can start, continue and submit an interview.
-- The UI discloses that the employer can review the submitted transcript and AI is not the final hiring decision maker.
+## Employer experience
+- Verified employers can invite shortlisted applicants.
+- Employer can review submitted transcripts and the saved AI-generated qualitative report.
+- Employer can complete a separate human scorecard covering technical reasoning, practical execution and trade-off judgment, with reviewer notes.
+- Human scorecard is an aid to structured review; it does not automatically decide hiring outcomes.
 
-## Backend
+## Backend and data
 - `job_ai_interviews` stores invitation state, consent version/time, transcript and answer count.
-- Employer invite is authorized through a security-definer RPC that verifies employer role, company verification, job ownership and application stage.
-- Candidate transcript writes are authorized through a security-definer RPC that checks candidate ownership and session state.
-- AI calls use the server-only OpenAI Responses API with `store:false`, structured JSON output and no resume/profile fields.
-- Maximum six candidate answers, 3,000 characters per answer and 35-second provider timeout.
+- Migration 0020 adds the saved AI report.
+- Migration 0021 adds the employer's human review record and reviewer identity/time.
+- Employer invitation and candidate transcript/report writes use security-definer RPCs with ownership checks.
+- Employer review is saved through a separate RPC that checks verified employer status, job ownership and submitted interview state.
+- OpenAI Responses API is called server-side with `store:false`, structured JSON output and no candidate profile/resume data.
+- Usage is rate-limited by the existing AI interview turn limiter.
 
-## Guardrails
-- No numeric score, ranking, pass/fail or hiring recommendation.
-- No evaluation of accent, grammar, emotion, face, personality or protected traits.
-- AI feedback is qualitative and evidence-oriented. Employers retain the final decision.
-- Candidate consent is required; the transcript is visible to the inviting employer after submission.
-- API keys remain server-side. Provider error bodies and candidate answers are not written to logs.
+## Safety and privacy
+- No numeric AI score, pass/fail, ranking or hiring recommendation.
+- No inference about personality, emotion, accent, intelligence or protected characteristics.
+- Browser speech recognition is optional and controlled by the candidate; browser/provider processing may occur outside Zora. Zora does not persist raw audio.
+- Transcript and AI report are shared with the employer who invited the candidate after submission.
+- Candidate answers are not written to server logs.
+- Employer review scores and notes are human-authored and not shown to candidates through the candidate API.
 
-## Limitations
-- Text-only v1; no recording, live voice or video.
-- Transcript is visible to the employer; candidate feedback is returned at completion but is not stored as a separate employer scorecard.
-- Employer interview list is a separate endpoint and UI follow-up; no automatic status change to the application.
-- Add human reviewer scorecards, transcript export/deletion controls, durable consent notice history and accessibility testing before a public pilot.
+## Current limitations
+- Voice input and spoken questions use browser-native speech features, not a full low-latency realtime voice agent.
+- No audio/video recording, identity verification, calendar integration, or automated scheduling from this interview room.
+- The AI report is qualitative and should be reviewed alongside the full transcript and job criteria.
