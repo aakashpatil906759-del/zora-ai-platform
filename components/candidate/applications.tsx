@@ -1,10 +1,97 @@
 "use client";
-import { useCallback,useEffect,useState } from "react";
-type App={id:string;status:string;created_at:string;jobs:{id:string;title:string;role_family:string;location:string;workplace_type:string;employment_type:string}|null};
-const labels:Record<string,string>={applied:"Applied",shortlisted:"Shortlisted",interview:"Interview",rejected:"Not selected",hired:"Hired",withdrawn:"Withdrawn"};
-export function CandidateApplications(){
- const [items,setItems]=useState<App[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/v1/candidate/applications",{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not load applications.");setItems(b.applications??[]);}catch(e){setError(e instanceof Error?e.message:"Could not load applications.");}finally{setLoading(false);}},[]);
- useEffect(()=>{const t=window.setTimeout(()=>{void load();},0);return()=>window.clearTimeout(t);},[load]);
- return <section>{error&&<div className="assessment-alert" role="alert">{error}</div>}{loading?<p className="muted">Loading applications…</p>:items.length===0?<div className="empty-state">You have not applied to any jobs yet. Explore open roles to get started.</div>:<div className="candidate-job-results">{items.map(a=><article className="candidate-job-card" key={a.id}><div className="ai-expert-card-heading"><div><h3>{a.jobs?.title??"Job opening"}</h3><p>{a.jobs?.role_family} · {a.jobs?.location}</p></div><span className={"pill "+(a.status==="hired"||a.status==="shortlisted"?"pill-green":a.status==="rejected"?"pill-amber":"pill-blue")}>{labels[a.status]??a.status}</span></div><p className="muted">Applied {new Date(a.created_at).toLocaleDateString("en-IN")}</p></article>)}</div>}</section>;
+import { useCallback, useEffect, useState } from "react";
+
+type ApplicationEvent = {
+  id: string;
+  fromStatus: string | null;
+  toStatus: string;
+  note: string | null;
+  actorRole: string;
+  createdAt: string;
+};
+type Application = {
+  id: string;
+  status: string;
+  created_at: string;
+  jobs: { id: string; title: string; role_family: string; location: string; workplace_type: string; employment_type: string } | null;
+  events: ApplicationEvent[];
+};
+const labels: Record<string, string> = {
+  applied: "Applied",
+  shortlisted: "Shortlisted",
+  interview: "Interview",
+  rejected: "Not selected",
+  hired: "Hired",
+  withdrawn: "Withdrawn",
+};
+const statusLabel = (status: string) => labels[status] ?? status;
+
+export function CandidateApplications() {
+  const [items, setItems] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/candidate/applications", { cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not load applications.");
+      setItems(body.applications ?? []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load applications.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  return (
+    <section>
+      {error && <div className="assessment-alert" role="alert">{error}</div>}
+      {loading ? <p className="muted">Loading applications…</p> : items.length === 0
+        ? <div className="empty-state">You have not applied to any jobs yet. Explore open roles to get started.</div>
+        : <div className="candidate-job-results">
+          {items.map((application) => (
+            <article className="candidate-job-card" key={application.id}>
+              <div className="ai-expert-card-heading">
+                <div>
+                  <h3>{application.jobs?.title ?? "Job opening"}</h3>
+                  <p>{application.jobs?.role_family} · {application.jobs?.location}</p>
+                </div>
+                <span className={"pill " + (application.status === "hired" || application.status === "shortlisted"
+                  ? "pill-green" : application.status === "rejected" ? "pill-amber" : "pill-blue")}>
+                  {statusLabel(application.status)}
+                </span>
+              </div>
+              <p className="muted">Applied {new Date(application.created_at).toLocaleDateString("en-IN")}</p>
+              {application.events.length > 0 && (
+                <div className="application-activity" aria-label="Application activity">
+                  <h4>Activity and feedback</h4>
+                  <ol>
+                    {application.events.map((event) => (
+                      <li key={event.id}>
+                        <div className="application-activity-heading">
+                          <strong>{event.actorRole === "system" && event.toStatus === "applied"
+                            ? "Application received" : statusLabel(event.toStatus)}</strong>
+                          <time dateTime={event.createdAt}>
+                            {new Date(event.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                          </time>
+                        </div>
+                        {event.note && <p>{event.note}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>}
+    </section>
+  );
 }
