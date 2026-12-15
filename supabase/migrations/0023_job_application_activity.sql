@@ -19,7 +19,7 @@ grant select on public.job_application_events to authenticated;
 
 create or replace function public.can_read_job_application_event(p_application_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $$
   select exists(
     select 1
     from public.job_applications a
@@ -38,7 +38,7 @@ as $
         )
       )
   );
-$;
+$$;
 revoke all on function public.can_read_job_application_event(uuid) from public,anon;
 grant execute on function public.can_read_job_application_event(uuid) to authenticated;
 
