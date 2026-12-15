@@ -15,6 +15,7 @@ const navByRole: Record<UserRole, { label: string; href: string; icon: string }[
     { label: "Overview", href: "/candidate/dashboard", icon: "⌂" },
     { label: "My profile", href: "/candidate/profile", icon: "◉" },
     { label: "AI interview practice", href: "/candidate/interview-practice", icon: "✧" },
+    { label: "AI job interviews", href: "/candidate/ai-interviews", icon: "◷" },
     { label: "Role assessments", href: "/candidate/assessments", icon: "▤" },
     { label: "Explore jobs", href: "/candidate/jobs", icon: "⌕" },
     { label: "My applications", href: "/candidate/dashboard#applications", icon: "↗" },

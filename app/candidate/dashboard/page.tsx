@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { CandidateApplications } from "@/components/candidate/applications";
 import { CandidateInterviews } from "@/components/candidate/interviews";
+import { CandidateJobAIInterviews } from "@/components/candidate/job-ai-interviews";
 
 export default async function CandidateDashboardPage() {
   const profile = await requireRole("candidate");
@@ -31,7 +32,7 @@ export default async function CandidateDashboardPage() {
       <div className="stats-grid"><div className="stat-card"><span>Profile completion</span><strong>{completion}%</strong></div><div className="stat-card"><span>Role qualifications</span><strong>0</strong></div><div className="stat-card"><span>Applications</span><strong>0</strong></div></div>
       <section className="panel"><div className="panel-header"><div><h3>Build your professional profile</h3><p className="muted" style={{ margin: 0 }}>Add your skills, experience, portfolio and resume. You can review and edit everything Zora stores.</p></div><span className="pill pill-blue">Step 1</span></div><div className="profile-quick-grid"><div className="kv"><span>Full name</span><strong>{profile.full_name}</strong></div><div className="kv"><span>Email</span><strong>{profile.email}</strong></div><div className="kv"><span>Resume</span><strong>{data?.resume_path ? "Uploaded" : "Not uploaded"}</strong></div><div className="kv"><span>Discovery</span><strong>Locked until role qualification</strong></div></div><div className="panel-actions"><Link href="/candidate/profile" className="button button-primary">Complete my profile →</Link></div></section>
       <section className="panel" id="assessments"><div className="panel-header"><div><h3>Your role qualification</h3><p className="muted" style={{ margin: 0 }}>Complete a role-specific technical screen. Human review is required before any qualification.</p></div><span className="pill pill-amber">Review required</span></div><div className="empty-state">Start with the Python Backend technical screen. Your profile remains hidden from employer search until you are qualified and have enabled discovery.<br/><br/><Link href="/candidate/assessments" className="button button-primary">View role assessments →</Link> <Link href="/candidate/interview-practice" className="button button-secondary">Practise with AI →</Link></div></section>
-      <section className="panel" id="interviews"><div className="panel-header"><h3>Interview invitations</h3></div><CandidateInterviews/></section>
+      <section className="panel" id="ai-interviews"><div className="panel-header"><div><h3>AI job interview invitations</h3><p className="muted">Complete employer-invited, job-specific interviews.</p></div><Link href="/candidate/ai-interviews" className="text-link">Open interview room →</Link></div><CandidateJobAIInterviews/></section><section className="panel" id="interviews"><div className="panel-header"><h3>Live interview invitations</h3></div><CandidateInterviews/></section>
       <section className="panel" id="applications"><div className="panel-header"><h3>My applications</h3><Link href="/candidate/jobs" className="text-link">Explore jobs →</Link></div><CandidateApplications/></section>
     </DashboardShell>
   );
