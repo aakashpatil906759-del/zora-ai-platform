@@ -17,23 +17,35 @@ alter table public.job_application_events enable row level security;
 revoke all on public.job_application_events from public,anon,authenticated;
 grant select on public.job_application_events to authenticated;
 
+create or replace function public.can_read_job_application_event(p_application_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $
+  select exists(
+    select 1
+    from public.job_applications a
+    join public.profiles actor on actor.id=auth.uid()
+    left join public.jobs j on j.id=a.job_id
+    where a.id=p_application_id
+      and (
+        (a.candidate_id=auth.uid() and actor.role='candidate')
+        or (
+          j.employer_id=auth.uid()
+          and actor.role='employer'
+          and exists(
+            select 1 from public.employer_profiles ep
+            where ep.user_id=auth.uid() and ep.verification_status='verified'
+          )
+        )
+      )
+  );
+$;
+revoke all on function public.can_read_job_application_event(uuid) from public,anon;
+grant execute on function public.can_read_job_application_event(uuid) to authenticated;
+
 drop policy if exists "Application participants can read activity" on public.job_application_events;
 create policy "Application participants can read activity" on public.job_application_events
 for select to authenticated using (
-  exists (
-    select 1 from public.job_applications a
-    where a.id=job_application_events.application_id
-      and a.candidate_id=(select auth.uid())
-  )
-  or exists (
-    select 1
-    from public.job_applications a
-    join public.jobs j on j.id=a.job_id
-    join public.employer_profiles ep on ep.user_id=j.employer_id
-    where a.id=job_application_events.application_id
-      and j.employer_id=(select auth.uid())
-      and ep.verification_status='verified'
-  )
+  public.can_read_job_application_event(job_application_events.application_id)
 );
 
 -- Existing applications have a known current stage but no recoverable stage history.
@@ -117,6 +129,7 @@ declare
   v_uid uuid := auth.uid();
   v_row public.job_applications;
   v_event public.job_application_events;
+  v_previous_status text;
   v_note text := nullif(trim(coalesce(p_note,'')),'');
 begin
   if v_uid is null or not exists(
@@ -140,6 +153,7 @@ begin
   for update of a;
   if not found then raise exception 'Application not found'; end if;
   if v_row.status=p_status then raise exception 'Application is already at that stage'; end if;
+  v_previous_status := v_row.status;
 
   if not (
     (v_row.status='applied' and p_status in ('shortlisted','rejected'))
@@ -153,7 +167,7 @@ begin
   returning * into v_row;
 
   insert into public.job_application_events(application_id,actor_id,actor_role,from_status,to_status,note)
-  values(v_row.id,v_uid,'employer',v_row.status,p_status,v_note)
+  values(v_row.id,v_uid,'employer',v_previous_status,p_status,v_note)
   returning * into v_event;
 
   return jsonb_build_object(
