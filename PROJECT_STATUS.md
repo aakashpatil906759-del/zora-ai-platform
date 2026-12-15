@@ -141,3 +141,16 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - No LLM-generated score or automatic pass/fail is used in this assessment version. The current rubric is reviewed by a human.
 - This is an initial practical work-sample pilot, not yet a validated psychometric or hiring predictor. AI-assisted rubric feedback and benchmark calibration remain future work.
 - **Required before testing:** apply migration 0012 in the Supabase SQL Editor. This GitHub push does not apply the database migration automatically.
+
+
+## Job-specific AI interviewer v1 and controls
+- Employers can invite shortlisted candidates to a six-answer, job-specific AI interview.
+- Candidates must acknowledge the AI data-use notice before starting; answers and transcript are disclosed to the inviting employer.
+- AI generates adaptive questions and a qualitative summary. It does not produce a numeric hiring score, ranking, pass/fail or hiring recommendation.
+- Candidate interview state and transcript are persisted in Supabase; candidates can resume an in-progress interview.
+- Browser speech recognition can optionally dictate answers and browser speech synthesis can read questions aloud. Audio is not recorded or stored by Zora.
+- Employers can review submitted transcripts and AI summaries, then save a separate human scorecard with competency ratings and written evidence notes.
+- Employer controls now include cancelling pending/in-progress invitations and preventing repeat invitations after an interview has started, been submitted or cancelled.
+- Prompt hardening treats job descriptions and candidate answers as untrusted data; AI output fields and lengths are validated.
+- Requires migrations 0019, 0020, 0021 and 0022 in order. These migrations must be applied in Supabase before the corresponding features work.
+- Live voice/video conversation, independent AI model evaluation, robust concurrency/idempotency, candidate notifications, consent withdrawal/retention controls and full production security review remain outstanding.
