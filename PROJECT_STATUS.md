@@ -1,30 +1,21 @@
 # Zora project status
 
-**Current milestone:** Employer job management v0.1; next strategic track is AI Lab Expert assessment and project marketplace.
+**Current milestone:** General hiring application workflow v0.1. Traditional technology hiring remains the first marketplace priority.
 
-## Present in this starter
-- Next.js App Router + TypeScript app shell.
-- Public landing page.
-- Candidate/employer signup and login UI.
-- Supabase browser/server clients and Next.js 16 session-refresh proxy.
-- Auth callback route.
-- Database trigger that creates profile rows on auth signup.
-- Public role allow-list (candidate/employer); admin is manual only.
-- Role-based candidate, employer and admin dashboard foundations.
-- Candidate profile editor with private resume upload.
-- Candidate-reviewed AI resume-text profile suggestions.
-- Server-action signup and safe Supabase configuration diagnostic.
-- Initial RLS policies and column-level update permissions.
-- PRD, architecture, sprint plan, Windows setup guide and AI coding rules.
+## Implemented
+- Next.js App Router, TypeScript, Supabase Auth, cookie session refresh and role-protected dashboards.
+- Candidate profiles, private resumes, candidate-reviewed AI profile suggestions and role-family assessments with human review.
+- Employer verification, job creation and publication, candidate job search and consent-gated applications.
+- Employer applicant review, shortlist/interview/hire workflow, interview scheduling and job-specific AI interviews with a separate human scorecard.
+- Administrator queues for employer verification and assessment review.
+- Application activity and candidate-visible decision feedback are implemented on the development branch; apply migration 0023 before using this workflow.
 
-## Not yet implemented
-- Employer company verification screens and reviewer workflow.
-- Job creation, search and applications.
-- Assessment authoring, delivery, grading and code-execution adapter.
-- Human assessment review, appeals and skill passport.
-- Server-enforced search eligibility query (qualification + consent + validity + employer verification).
-- Automatic PDF/DOCX text extraction, voice AI interviews, official scoring/qualification assessments, matching, notifications and external integrations.
-- Production privacy notice, terms, consent management, rate limiting and security test suite.
+## Current gaps
+- Job edit/close controls, candidate application withdrawal and reapplication, notifications, and interview rescheduling.
+- A complete current-qualification and consent gate for general employer discovery and explainable matching.
+- Real-time voice/video interviewing; current browser speech support does not record or store audio.
+- Assessment appeals, accommodation workflow, independent rubric calibration, and a full security test suite.
+- Production privacy/terms, consent management, deletion/retention controls and legal review.
 
 ## Candidate profile and resume v0.2
 - Added a candidate profile editor for name, city, headline, professional summary, experience, skills, links, availability and expected salary range.
