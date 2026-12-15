@@ -50,13 +50,13 @@ for select to authenticated using (
 
 create or replace function public.record_job_application_event()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   insert into public.job_application_events(application_id,actor_id,actor_role,from_status,to_status,created_at)
   values(new.id,new.candidate_id,'candidate',null,new.status,new.created_at);
   return new;
 end;
-$;
+$$;
 revoke all on function public.record_job_application_event() from public,anon,authenticated;
 drop trigger if exists job_application_record_initial_event on public.job_applications;
 create trigger job_application_record_initial_event
