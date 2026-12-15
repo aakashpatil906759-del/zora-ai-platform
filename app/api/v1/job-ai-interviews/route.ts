@@ -91,6 +91,13 @@ export async function POST(request: Request) {
       if(error){console.error("Employer interview review failed",error.message);return NextResponse.json({error:"Could not save the human review. Confirm migration 0021 is applied and the interview is submitted."},{status:400});}
       return NextResponse.json({review:data});
     }
+    if(body.action==="cancel") {
+      if(role!=="employer")return NextResponse.json({error:"Employer access required."},{status:403});
+      if(typeof body.interviewId!=="string")return NextResponse.json({error:"Interview ID is required."},{status:400});
+      const {data,error}=await supabase.rpc("employer_cancel_job_ai_interview",{p_interview_id:body.interviewId});
+      if(error){console.error("Employer interview cancellation failed",error.message);return NextResponse.json({error:"Could not cancel this interview. It may already be submitted or cancelled."},{status:400});}
+      return NextResponse.json({interview:data});
+    }
     if(body.action==="invite") {
       if(role!=="employer")return NextResponse.json({error:"Only employers can invite candidates."},{status:403});
       if(typeof body.applicationId!=="string")return NextResponse.json({error:"Application ID is required."},{status:400});
