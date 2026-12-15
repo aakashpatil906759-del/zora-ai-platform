@@ -1,22 +1,207 @@
 "use client";
-import { useCallback,useEffect,useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScheduleInterview } from "@/components/employer/schedule-interview";
 import { JobAIInterviewInvite } from "@/components/employer/job-ai-interview-invite";
 import { JobAIInterviewResults } from "@/components/employer/job-ai-interview-results";
-type Applicant={applicationId:string;candidateId:string;candidateName:string;candidateEmail:string;headline:string|null;city:string|null;experienceYears:number|null;skills:string[];portfolioUrl:string|null;linkedinUrl:string|null;githubUrl:string|null;availability:string|null;coverNote:string;status:string;appliedAt:string};
-const statuses=["shortlisted","interview","rejected","hired"];
-export function EmployerApplicantList({jobId}:{jobId:string}){
- const [open,setOpen]=useState(false),[items,setItems]=useState<Applicant[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState<string|null>(null);
- const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/v1/employer/applications?jobId="+encodeURIComponent(jobId),{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not load applicants.");setItems(b.applications??[]);}catch(e){setError(e instanceof Error?e.message:"Could not load applicants.");}finally{setLoading(false);}},[jobId]);
- useEffect(()=>{if(open){const t=window.setTimeout(()=>{void load();},0);return()=>window.clearTimeout(t);}},[open,load]);
- async function update(applicationId:string,status:string){setBusy(applicationId);setError("");try{const r=await fetch("/api/v1/employer/applications",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicationId,status})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not update status.");setItems(v=>v.map(a=>a.applicationId===applicationId?{...a,status:b.status}:a));}catch(e){setError(e instanceof Error?e.message:"Could not update status.");}finally{setBusy(null);}}
- return <div className="employer-applicant-section"><button className="button button-secondary" onClick={()=>setOpen(v=>!v)}>{open?"Hide applicants":"View applicants"}</button>{open&&<div className="employer-applicant-list">{error&&<div className="assessment-alert" role="alert">{error}</div>}{loading?<p className="muted">Loading applications…</p>:items.length===0?<div className="empty-state">No applications for this job yet.</div>:items.map(a=><article className="employer-applicant-card" key={a.applicationId}>
-  <div className="ai-expert-card-heading"><div><h4>{a.candidateName}</h4><p>{a.headline||"Candidate"}{a.city?" · "+a.city:""}</p></div><span className="pill pill-blue">{a.status}</span></div>
-  <div className="ai-expert-meta"><span>{a.candidateEmail}</span>{a.experienceYears!==null&&<span>{a.experienceYears} years experience</span>}{a.availability&&<span>{a.availability.replaceAll("_"," ")}</span>}</div>
-  {a.skills?.length>0&&<div className="ai-expert-skills">{a.skills.map(s=><span key={s}>{s}</span>)}</div>}
-  {a.coverNote&&<p className="candidate-job-description">{a.coverNote}</p>}
-  <div className="ai-expert-links">{a.portfolioUrl&&<a href={a.portfolioUrl} target="_blank" rel="noreferrer">Portfolio ↗</a>}{a.linkedinUrl&&<a href={a.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn ↗</a>}{a.githubUrl&&<a href={a.githubUrl} target="_blank" rel="noreferrer">GitHub ↗</a>}</div>
-  {a.status==="shortlisted"||a.status==="interview"?<><ScheduleInterview applicationId={a.applicationId}/><JobAIInterviewInvite applicationId={a.applicationId}/></>:null}
-  <div className="employer-applicant-actions"><label className="form-field"><span>Update hiring stage</span><select value={a.status} onChange={e=>void update(a.applicationId,e.target.value)} disabled={busy===a.applicationId}><option value="applied">Applied</option>{statuses.map(s=><option value={s} key={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><small>Applied {new Date(a.appliedAt).toLocaleDateString("en-IN")}</small></div>
- </article>)}</div>}<JobAIInterviewResults jobId={jobId}/></div>;
+
+type ApplicationEvent = {
+  id: string;
+  fromStatus: string | null;
+  toStatus: string;
+  note: string | null;
+  actorRole: string;
+  createdAt: string;
+};
+type Applicant = {
+  applicationId: string;
+  candidateId: string;
+  candidateName: string;
+  candidateEmail: string;
+  headline: string | null;
+  city: string | null;
+  experienceYears: number | null;
+  skills: string[];
+  portfolioUrl: string | null;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  availability: string | null;
+  coverNote: string;
+  status: string;
+  appliedAt: string;
+  events: ApplicationEvent[];
+};
+const labels: Record<string, string> = {
+  applied: "Applied",
+  shortlisted: "Shortlisted",
+  interview: "Interview",
+  rejected: "Not selected",
+  hired: "Hired",
+  withdrawn: "Withdrawn",
+};
+const nextStages: Record<string, string[]> = {
+  applied: ["shortlisted", "rejected"],
+  shortlisted: ["interview", "hired", "rejected"],
+  interview: ["hired", "rejected"],
+};
+const actionLabels: Record<string, string> = {
+  shortlisted: "Shortlist",
+  interview: "Move to interview",
+  rejected: "Not selected",
+  hired: "Mark hired",
+};
+
+export function EmployerApplicantList({ jobId }: { jobId: string }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<Applicant[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/employer/applications?jobId=" + encodeURIComponent(jobId), { cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not load applicants.");
+      setItems(body.applications ?? []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load applicants.");
+    } finally {
+      setLoading(false);
+    }
+  }, [jobId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, load]);
+
+  async function update(applicationId: string, status: string) {
+    const note = notes[applicationId]?.trim() ?? "";
+    if ((status === "hired" || status === "rejected") && note.length < 10) {
+      setError("Add at least 10 characters of candidate-visible feedback before recording a hire or rejection.");
+      return;
+    }
+    setBusy(applicationId);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/employer/applications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationId, status, note }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not update stage.");
+      setItems((current) => current.map((applicant) => applicant.applicationId === applicationId
+        ? { ...applicant, status: body.status, events: [...(applicant.events ?? []), body.event] }
+        : applicant));
+      setNotes((current) => ({ ...current, [applicationId]: "" }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update stage.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="employer-applicant-section">
+      <button className="button button-secondary" onClick={() => setOpen((value) => !value)}>
+        {open ? "Hide applicants" : "View applicants"}
+      </button>
+      {open && (
+        <div className="employer-applicant-list">
+          {error && <div className="assessment-alert" role="alert">{error}</div>}
+          {loading ? <p className="muted">Loading applications…</p> : items.length === 0
+            ? <div className="empty-state">No applications for this job yet.</div>
+            : items.map((applicant) => {
+              const availableStages = nextStages[applicant.status] ?? [];
+              return (
+                <article className="employer-applicant-card" key={applicant.applicationId}>
+                  <div className="ai-expert-card-heading">
+                    <div>
+                      <h4>{applicant.candidateName}</h4>
+                      <p>{applicant.headline || "Candidate"}{applicant.city ? " · " + applicant.city : ""}</p>
+                    </div>
+                    <span className={"pill " + (applicant.status === "hired" || applicant.status === "shortlisted"
+                      ? "pill-green" : applicant.status === "rejected" ? "pill-amber" : "pill-blue")}>
+                      {labels[applicant.status] ?? applicant.status}
+                    </span>
+                  </div>
+                  <div className="ai-expert-meta">
+                    <span>{applicant.candidateEmail}</span>
+                    {applicant.experienceYears !== null && <span>{applicant.experienceYears} years experience</span>}
+                    {applicant.availability && <span>{applicant.availability.replaceAll("_", " ")}</span>}
+                  </div>
+                  {applicant.skills?.length > 0 && <div className="ai-expert-skills">{applicant.skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
+                  {applicant.coverNote && <p className="candidate-job-description">{applicant.coverNote}</p>}
+                  <div className="ai-expert-links">
+                    {applicant.portfolioUrl && <a href={applicant.portfolioUrl} target="_blank" rel="noreferrer">Portfolio ↗</a>}
+                    {applicant.linkedinUrl && <a href={applicant.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn ↗</a>}
+                    {applicant.githubUrl && <a href={applicant.githubUrl} target="_blank" rel="noreferrer">GitHub ↗</a>}
+                  </div>
+                  {(applicant.status === "shortlisted" || applicant.status === "interview") && (
+                    <>
+                      <ScheduleInterview applicationId={applicant.applicationId}/>
+                      <JobAIInterviewInvite applicationId={applicant.applicationId}/>
+                    </>
+                  )}
+                  <div className="employer-stage-controls">
+                    {availableStages.length > 0 ? (
+                      <>
+                        <label className="form-field">
+                          <span>Feedback shared with the candidate{availableStages.includes("hired") || availableStages.includes("rejected") ? " (required for a final outcome)" : ""}</span>
+                          <textarea
+                            rows={2}
+                            maxLength={2000}
+                            value={notes[applicant.applicationId] ?? ""}
+                            onChange={(event) => setNotes((current) => ({ ...current, [applicant.applicationId]: event.target.value }))}
+                            placeholder="Add role-related context the candidate can use."
+                          />
+                        </label>
+                        <div className="employer-stage-actions">
+                          {availableStages.map((status) => (
+                            <button
+                              className={status === "rejected" ? "button button-secondary" : "button button-primary"}
+                              key={status}
+                              disabled={busy === applicant.applicationId}
+                              onClick={() => void update(applicant.applicationId, status)}
+                            >
+                              {busy === applicant.applicationId ? "Saving…" : actionLabels[status]}
+                            </button>
+                          ))}
+                        </div>
+                        <small>Stage changes are human decisions. AI interview summaries never advance an application.</small>
+                      </>
+                    ) : <p className="muted">This application is at a final stage.</p>}
+                  </div>
+                  {applicant.events?.length > 0 && (
+                    <div className="application-activity" aria-label="Application activity">
+                      <h5>Application history</h5>
+                      <ol>
+                        {applicant.events.map((event) => (
+                          <li key={event.id}>
+                            <div className="application-activity-heading">
+                              <strong>{labels[event.toStatus] ?? event.toStatus}</strong>
+                              <time dateTime={event.createdAt}>
+                                {new Date(event.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                              </time>
+                            </div>
+                            {event.note && <p>{event.note}</p>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  <small>Applied {new Date(applicant.appliedAt).toLocaleDateString("en-IN")}</small>
+                </article>
+              );
+            })}
+        </div>
+      )}
+      <JobAIInterviewResults jobId={jobId}/>
+    </div>
+  );
 }

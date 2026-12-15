@@ -721,3 +721,19 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .employer-human-scorecard .reviewer-notes-field{grid-template-columns:1fr}
 .employer-human-scorecard .reviewer-notes-field textarea{resize:vertical}
 @media(max-width:650px){.employer-human-scorecard label{grid-template-columns:1fr}}
+
+/* General hiring workflow activity and human stage controls */
+.application-activity{margin-top:15px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fafaff}
+.application-activity h4,.application-activity h5{margin:0 0 10px;font-size:12px;color:#424779}
+.application-activity ol{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.application-activity li{padding-left:12px;border-left:2px solid #d8d9fa}
+.application-activity-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.application-activity-heading strong{font-size:11px}
+.application-activity-heading time{color:var(--muted);font-size:10px}
+.application-activity li p{margin:5px 0 0;color:#59647d;font-size:12px;line-height:1.6;white-space:pre-wrap}
+.employer-stage-controls{display:grid;gap:10px;margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.employer-stage-controls .form-field{margin:0}
+.employer-stage-controls textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px}
+.employer-stage-actions{display:flex;flex-wrap:wrap;gap:8px}
+.employer-stage-controls>small{color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:700px){.application-activity-heading{align-items:flex-start;flex-direction:column}.employer-stage-actions{display:grid;grid-template-columns:1fr}.employer-stage-actions .button{width:100%}}

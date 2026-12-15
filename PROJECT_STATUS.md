@@ -154,3 +154,11 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Prompt hardening treats job descriptions and candidate answers as untrusted data; AI output fields and lengths are validated.
 - Requires migrations 0019, 0020, 0021 and 0022 in order. These migrations must be applied in Supabase before the corresponding features work.
 - Live voice/video conversation, independent AI model evaluation, robust concurrency/idempotency, candidate notifications, consent withdrawal/retention controls and full production security review remain outstanding.
+
+
+## General hiring application workflow v0.1
+- Added migration 0023 with participant-readable application stage history and a locked, verified-employer status RPC.
+- Employer stage changes now follow allowed forward transitions; hired and not-selected outcomes require at least 10 characters of candidate-visible, role-related context.
+- Candidate and employer application views show the same stage timeline and shared feedback. AI interview summaries do not move applications.
+- Existing applications are seeded with one snapshot of their known current status; earlier stages are not inferred.
+- Requires applying migration 0023 after migrations 0001–0022. Use `docs/APPLICATION_WORKFLOW_V0_1.md` for the stage rules and manual smoke checks.
