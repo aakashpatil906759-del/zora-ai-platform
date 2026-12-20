@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     if (!jobId) {
       const { data, error } = await supabase
         .from("jobs")
-        .select("id,title,role_family,location,published_at")
+        .select("id,title,role_family,location,requirements,published_at")
         .eq("employer_id", user.id)
         .eq("status", "published")
         .order("published_at", { ascending: false });

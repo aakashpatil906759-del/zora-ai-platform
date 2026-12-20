@@ -162,7 +162,6 @@ export function FullStackAssessment({ candidateId }: { candidateId: string }) {
   if (!payload) return <section className="panel"><div className="assessment-alert">{error || "Assessment unavailable."}</div><button className="button button-primary" onClick={() => void load()}>Try again</button></section>;
 
   const eligibility = payload.eligibility?.status ?? "not_started";
-  const isBlocked = eligibility === "qualified" || eligibility === "pending_review";
   const remainingSeconds = attempt
     ? Math.max(0, Math.ceil((new Date(attempt.expiresAt).getTime() - now) / 1000))
     : 0;

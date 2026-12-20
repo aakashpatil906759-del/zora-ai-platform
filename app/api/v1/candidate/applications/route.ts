@@ -59,7 +59,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const { supabase, user, response } = await candidateContext();
+    const { supabase, response } = await candidateContext();
     if (response) return response;
 
     const body: unknown = await request.json();

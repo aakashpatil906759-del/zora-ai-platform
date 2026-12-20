@@ -879,3 +879,30 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .candidate-introduction-action p{margin:0;font-size:12px;color:var(--muted)}
 .candidate-introduction-action a{font-weight:750;color:var(--brand)}
 .candidate-introduction-list .candidate-job-card{display:grid;gap:8px}
+
+.interview-settings{min-width:0;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:13px;background:#f8faff}
+.interview-settings legend{padding:0 6px;font-weight:750;color:var(--text)}
+.interview-focus-options{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:12px}
+.interview-focus-options label{display:flex;align-items:center;gap:7px;font-size:14px}
+.interview-report-evidence:not(:empty){margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.notification-panel>footer{gap:15px}
+.notification-mark-unread{margin:0 15px 10px;border:0;background:transparent;color:var(--brand);font-size:11px;cursor:pointer}
+.notification-preferences{padding:15px;border-top:1px solid var(--line);font-size:13px}
+.notification-preferences h4{margin:0}.notification-preferences p{color:var(--muted);line-height:1.5}
+.notification-preferences label{display:flex;align-items:center;gap:8px;margin:7px 0}
+.notification-preferences button{margin-top:8px;border:0;background:transparent;color:var(--brand);font-weight:750;cursor:pointer}
+.profile-completion{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:14px 0}
+.profile-completion progress{width:min(260px,60%);height:8px;accent-color:var(--brand)}
+.dashboard-notifications{display:grid}
+.dashboard-notifications a{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.dashboard-notifications a>span:first-child{display:grid;gap:3px;flex:1;min-width:0}
+.dashboard-notifications small,.dashboard-notifications time{color:var(--muted);font-size:12px}
+@media(max-width:600px){.dashboard-notifications a{flex-wrap:wrap}.dashboard-notifications a>span:first-child{flex-basis:100%}}
+.legacy-track-discovery{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.legacy-track-discovery>summary{cursor:pointer;font-weight:750;color:var(--brand-dark);margin-bottom:12px}
+.talent-match-explanation{padding:12px 14px;background:#f5f8ff;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.talent-match-explanation ul{margin:7px 0;padding-left:19px}.talent-match-explanation small{color:var(--muted)}
+.admin-review-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.admin-review-links a{display:grid;gap:6px;padding:16px;border:1px solid var(--line);border-radius:13px;background:white;color:var(--text);text-decoration:none}
+.admin-review-links span{font-size:12px;color:var(--muted)}
+@media(max-width:700px){.admin-review-links{grid-template-columns:1fr}}

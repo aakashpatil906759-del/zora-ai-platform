@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { NotificationPreferences } from "@/components/notification-preferences";
 
 type Notification = {
   id: string;
@@ -19,6 +20,7 @@ export function NotificationCenter() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showPreferences, setShowPreferences] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -73,6 +75,16 @@ export function NotificationCenter() {
     setUnreadCount(0);
   }
 
+  async function markUnread(notificationId: string) {
+    try {
+      const response = await fetch("/api/v1/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId, read: false }) });
+      if (!response.ok) throw new Error("Could not mark this notification as unread.");
+      setItems(current => current.map(item => item.id === notificationId ? { ...item, read_at: null } : item));
+      setUnreadCount(current => current + 1);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update notification."); }
+  }
+
   return (
     <div className="notification-center">
       <button className="notification-trigger" type="button" aria-label={`Notifications, ${unreadCount} unread`}
@@ -97,10 +109,12 @@ export function NotificationCenter() {
                     <p>{item.body}</p>
                     <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</time>
                   </Link>
+                  {item.read_at && <button type="button" className="notification-mark-unread" onClick={() => void markUnread(item.id)}>Mark unread</button>}
                 </li>
               ))}
             </ul>}
-          <footer><button type="button" onClick={() => void load()}>Refresh</button></footer>
+          {showPreferences && <NotificationPreferences />}
+          <footer><button type="button" onClick={() => setShowPreferences(v => !v)}>{showPreferences ? "Close settings" : "Preferences"}</button><button type="button" onClick={() => void load()}>Refresh</button></footer>
         </section>
       )}
     </div>

@@ -1,6 +1,14 @@
 # Zora project status
 
-**Current milestone:** General role-qualified talent discovery and official Full Stack work-sample assessment. Traditional technology hiring remains the first marketplace priority.
+**Current milestone:** Job interview V2 and workspace improvements. See `docs/JOB_INTERVIEW_V2.md` for setup and validation scope.
+
+## Job interview and workspace update
+
+- Added per-job interview length, difficulty and focus settings, captured when a session starts.
+- Reports include answer references and areas not demonstrated. Hiring decisions remain human-controlled.
+- Added notification read/unread controls and saved email preferences. The optional email adapter has no delivery worker yet.
+- Candidate overview shows profile completion and recent notifications. Talent cards explain explicit role, skill and location matches.
+- Migration 0031 is required for job settings. Live provider and authenticated browser testing remain outstanding.
 
 ## Full Stack assessment and practice
 

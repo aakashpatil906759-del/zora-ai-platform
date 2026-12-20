@@ -50,7 +50,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "A notification action is required." }, { status: 400 });
     }
 
-    const input = body as { notificationId?: unknown; markAll?: unknown };
+    const input = body as { notificationId?: unknown; markAll?: unknown; read?: unknown };
     const readAt = new Date().toISOString();
 
     if (input.markAll === true) {
@@ -68,7 +68,7 @@ export async function PATCH(request: Request) {
     }
 
     const { data, error } = await supabase.from("user_notifications")
-      .update({ read_at: readAt })
+      .update({ read_at: input.read === false ? null : readAt })
       .eq("id", input.notificationId)
       .eq("recipient_id", user.id)
       .select("id")

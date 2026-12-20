@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { explainTalentMatch } from "@/lib/talent-match-explanation";
 
 type Job = {
   id: string;
   title: string;
   role_family: string;
   location: string;
+  requirements: string[];
 };
 
 type Competency = {
@@ -206,6 +208,9 @@ export function EmployerTalentDiscovery() {
                   <span>Reviewed {dateLabel(candidate.qualifiedAt)}</span>
                 </div>
                 {candidate.profileSummary && <p className="muted">{candidate.profileSummary}</p>}
+                {activeJob && <div className="talent-match-explanation"><strong>Why this result appears</strong>
+                  <ul>{explainTalentMatch(activeJob, candidate).map((reason, index) => <li key={index}>{reason}</li>)}</ul>
+                  <small>Profile skills and location are self-reported. Review the qualification evidence below.</small></div>}
                 {!!candidate.skills?.length && <div className="ai-expert-skills">{candidate.skills.map(skill => <span key={skill}>{skill}</span>)}</div>}
                 {!!candidate.competencies?.length && (
                   <div className="ai-expert-scorecard">
