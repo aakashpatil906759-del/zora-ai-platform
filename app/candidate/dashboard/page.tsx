@@ -6,6 +6,7 @@ import { CandidateActivityUpdates } from "@/components/candidate/activity-update
 import { CandidateApplications } from "@/components/candidate/applications";
 import { CandidateInterviews } from "@/components/candidate/interviews";
 import { CandidateJobAIInterviews } from "@/components/candidate/job-ai-interviews";
+import { CandidateContactRequests } from "@/components/candidate/contact-requests";
 
 export default async function CandidateDashboardPage() {
   const profile = await requireRole("candidate");
@@ -51,6 +52,7 @@ export default async function CandidateDashboardPage() {
       <CandidateJobAIInterviews compact /></section>
     <section className="panel" id="interviews"><div className="panel-header"><h3>Scheduled interviews</h3></div><CandidateInterviews /></section>
     <section className="panel"><div className="panel-header"><div><span className="eyebrow">ACTIVITY</span><h3>Recent updates</h3></div></div><CandidateActivityUpdates /></section>
+    <section className="panel" id="introductions"><div className="panel-header"><div><span className="eyebrow">YOUR CHOICE</span><h3>Employer introduction requests</h3><p className="muted">Accept to share your contact email, decline to keep it private, or revoke sharing later.</p></div></div><CandidateContactRequests /></section>
     <section className="panel" id="applications"><div className="panel-header"><h3>My applications</h3><Link href="/candidate/jobs" className="text-link">Explore jobs →</Link></div><CandidateApplications /></section>
   </DashboardShell>;
 }

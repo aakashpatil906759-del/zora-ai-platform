@@ -179,3 +179,11 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Versioned generic definitions expose candidate prompts while keeping reviewer rubrics private.
 - All submissions use server-timed attempts and the existing admin human-review/audit process; score fields remain null.
 - Requires migration 0028 after migrations 0001–0027.
+
+
+## Candidate-controlled employer introductions v0.1
+- Verified employers can request a contact introduction only for a published job and a candidate who remains opted in and human-qualified for that role.
+- Candidates accept, decline or later revoke the introduction request.
+- Employer API returns the candidate's email only after explicit acceptance and only while discovery consent remains enabled.
+- Request actions are audit logged and both parties receive in-app notifications. Private request tables have no direct authenticated table access.
+- Requires migration 0029 after migrations 0001–0028.

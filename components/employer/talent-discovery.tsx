@@ -29,6 +29,9 @@ type Candidate = {
   githubUrl: string | null;
   qualifiedAt: string;
   competencies: Competency[];
+  contactRequestId: string | null;
+  contactRequestStatus: "pending" | "accepted" | "declined" | "revoked" | null;
+  contactEmail: string | null;
 };
 
 type SearchResult = {
@@ -59,6 +62,8 @@ export function EmployerTalentDiscovery() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [requestingId, setRequestingId] = useState("");
+  const [requestMessage, setRequestMessage] = useState("");
 
   const loadJobs = useCallback(async () => {
     setLoadingJobs(true);
@@ -114,6 +119,34 @@ export function EmployerTalentDiscovery() {
 
   const activeJob = jobs.find(job => job.id === jobId);
 
+  async function requestIntroduction(candidate: Candidate) {
+    if (!activeJob || requestingId) return;
+    setRequestingId(candidate.candidateId);
+    setRequestMessage("");
+    setError("");
+    try {
+      const response = await fetch("/api/v1/employer/talent/introductions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobId: activeJob.id,
+          candidateId: candidate.candidateId,
+          message: `We would like to discuss your experience for ${activeJob.title}. Please review this request in your Zora workspace and choose whether to share your contact details.`,
+        }),
+      });
+      const body = await response.json() as { requestId?: string; status?: Candidate["contactRequestStatus"]; error?: string };
+      if (!response.ok) throw new Error(body.error || "Could not request an introduction.");
+      setCandidates(current => current.map(item => item.candidateId === candidate.candidateId
+        ? { ...item, contactRequestId: body.requestId ?? item.contactRequestId, contactRequestStatus: body.status ?? "pending" }
+        : item));
+      setRequestMessage("Introduction request sent. The candidate controls whether to share contact details.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not request an introduction.");
+    } finally {
+      setRequestingId("");
+    }
+  }
+
   return (
     <section className="employer-jobs-manager">
       <div className="panel-header">
@@ -154,6 +187,7 @@ export function EmployerTalentDiscovery() {
 
           {activeJob && <p className="muted">Role filter: <strong>{activeJob.role_family}</strong> · {activeJob.location}. Candidates from other role families are not included.</p>}
           {resultMessage && <div className="assessment-alert" role="status">{resultMessage}</div>}
+          {requestMessage && <div className="assessment-success" role="status">{requestMessage}</div>}
           {searched && qualificationAvailable && <p className="ai-expert-result-count">{candidates.length} qualified candidate{candidates.length === 1 ? "" : "s"} found</p>}
 
           <div className="ai-expert-results">
@@ -185,6 +219,24 @@ export function EmployerTalentDiscovery() {
                   {candidate.portfolioUrl && <a href={candidate.portfolioUrl} target="_blank" rel="noopener noreferrer">Portfolio ↗</a>}
                   {candidate.linkedinUrl && <a href={candidate.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}
                   {candidate.githubUrl && <a href={candidate.githubUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
+                </div>
+                <div className="candidate-introduction-action">
+                  {candidate.contactRequestStatus === "accepted" ? (
+                    candidate.contactEmail
+                      ? <p><strong>Contact shared by candidate:</strong> <a href={`mailto:${candidate.contactEmail}`}>{candidate.contactEmail}</a></p>
+                      : <p className="muted">The candidate previously accepted, but contact sharing is currently disabled because discovery consent is off.</p>
+                  ) : candidate.contactRequestStatus === "pending" ? (
+                    <span className="pill pill-amber">Introduction requested · awaiting candidate</span>
+                  ) : candidate.contactRequestStatus === "declined" ? (
+                    <span className="pill pill-amber">Candidate declined introduction</span>
+                  ) : candidate.contactRequestStatus === "revoked" ? (
+                    <span className="pill pill-amber">Contact sharing revoked</span>
+                  ) : (
+                    <button className="button button-secondary" type="button" disabled={requestingId === candidate.candidateId}
+                      onClick={() => void requestIntroduction(candidate)}>
+                      {requestingId === candidate.candidateId ? "Sending request…" : "Request introduction →"}
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
