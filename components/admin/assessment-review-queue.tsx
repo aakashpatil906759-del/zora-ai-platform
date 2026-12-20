@@ -6,11 +6,14 @@ type Evidence = {
   questionId: string;
   competency: string;
   selectedOption?: string;
-  correctOption: string;
-  isCorrect: boolean;
-  explanation: string;
-  pointsEarned: number;
-  pointsAvailable: number;
+  correctOption?: string;
+  isCorrect?: boolean;
+  explanation?: string;
+  pointsEarned?: number;
+  pointsAvailable?: number;
+  prompt?: string;
+  candidateResponse?: string;
+  reviewerGuidance?: string;
 };
 type Review = {
   attemptId: string;
@@ -66,7 +69,8 @@ export function AssessmentReviewQueue() {
       return;
     }
     const label = decision === "qualified" ? "qualify" : "reject";
-    if (!window.confirm("Confirm that you want to " + label + " " + review.candidateName + " for Python Backend?")) return;
+    const roleName = review.assessmentSlug.replaceAll("-", " ");
+    if (!window.confirm("Confirm that you want to " + label + " " + review.candidateName + " for " + roleName + "?")) return;
     setBusyId(review.attemptId);
     setError("");
     setMessage("");
@@ -90,7 +94,7 @@ export function AssessmentReviewQueue() {
 
   return <section className="assessment-review-queue">
     <div className="assessment-review-toolbar">
-      <div><span className="ki-section-eyebrow">HUMAN-IN-THE-LOOP</span><h2>Assessment review queue</h2><p>Review the objective result and answer evidence. Record a reasoned decision for every attempt.</p></div>
+      <div><span className="ki-section-eyebrow">HUMAN-IN-THE-LOOP</span><h2>Assessment review queue</h2><p>Review objective results or candidate-written work samples. Record a reasoned decision for every attempt.</p></div>
       <div className="assessment-review-count"><strong>{queue.pendingCount}</strong><span>awaiting review</span></div>
     </div>
     {error && <div className="assessment-alert" role="alert">{error}</div>}
@@ -99,16 +103,22 @@ export function AssessmentReviewQueue() {
       : queue.reviews.length === 0 ? <div className="panel assessment-review-empty"><strong>No pending submissions</strong><p>New candidate submissions will appear here after they complete an assessment.</p><button className="button button-secondary" onClick={() => void load()}>Refresh queue</button></div>
       : <div className="assessment-review-list">{queue.reviews.map((review) => <article className="panel assessment-review-card" key={review.attemptId}>
         <div className="assessment-review-candidate">
-          <div><span className="ki-section-eyebrow">PYTHON BACKEND · VERSION {review.assessmentVersion}</span><h3>{review.candidateName}</h3><p>{review.candidateEmail}</p></div>
-          <div className="assessment-review-score"><strong>{review.score ?? 0}/{review.maxScore ?? 0}</strong><span>objective score</span></div>
+          <div><span className="ki-section-eyebrow">{review.assessmentSlug.replaceAll("-", " ").toUpperCase()} · VERSION {review.assessmentVersion}</span><h3>{review.candidateName}</h3><p>{review.candidateEmail}</p></div>
+          <div className="assessment-review-score"><strong>{review.score == null || review.maxScore == null ? "Manual review" : review.score + "/" + review.maxScore}</strong><span>{review.score == null ? "written evidence" : "objective score"}</span></div>
         </div>
         <div className="assessment-review-meta"><span>Submitted: {dateLabel(review.submittedAt)}</span><span>Started: {dateLabel(review.startedAt)}</span><span>Attempt: {review.attemptId.slice(0, 8)}</span></div>
         <details className="assessment-review-evidence" open>
           <summary>Answer evidence ({review.feedback?.length ?? 0} questions)</summary>
           <div className="assessment-feedback-list">{(review.feedback || []).map((item) => <div className="assessment-feedback-item" key={item.questionId}>
             <div className="assessment-feedback-top"><strong>{item.questionId.toUpperCase()} · {item.competency}</strong><span className={item.isCorrect ? "assessment-correct" : "assessment-incorrect"}>{item.isCorrect ? "Correct" : "Incorrect"} · {item.pointsEarned}/{item.pointsAvailable}</span></div>
-            <p>Candidate answer: {item.selectedOption || "Not answered"} · Expected answer: {item.correctOption}</p>
-            <p>{item.explanation}</p>
+            {item.candidateResponse !== undefined ? <>
+              <p>{item.prompt}</p>
+              <div className="evidence-answer"><strong>Candidate response</strong><p>{item.candidateResponse}</p></div>
+              <p><strong>Reviewer guidance:</strong> {item.reviewerGuidance}</p>
+            </> : <>
+              <p>Candidate answer: {item.selectedOption || "Not answered"} · Expected answer: {item.correctOption}</p>
+              <p>{item.explanation}</p>
+            </>}
           </div>)}</div>
         </details>
         <label className="assessment-review-notes"><strong>Reviewer notes (required)</strong><textarea rows={3} minLength={10} maxLength={3000} placeholder="Describe the evidence reviewed, strengths, gaps and rationale for your decision…" value={notes[review.attemptId] || ""} onChange={(event) => setNotes((current) => ({ ...current, [review.attemptId]: event.target.value }))} /></label>
