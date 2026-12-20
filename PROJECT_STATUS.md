@@ -163,3 +163,12 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Candidate and employer application views show the same stage timeline and shared feedback. AI interview summaries do not move applications.
 - Existing applications are seeded with one snapshot of their known current status; earlier stages are not inferred.
 - Requires applying migration 0023 after migrations 0001–0022. Use `docs/APPLICATION_WORKFLOW_V0_1.md` for the stage rules and manual smoke checks.
+
+
+## Application lifecycle and in-app notifications v0.1
+- Candidates can withdraw active applications or reapply to the same still-published job. The same application record is reused and stage history records the withdrawal/reapplication.
+- Withdrawing also cancels pending/accepted scheduled interviews and invited/in-progress AI interviews.
+- In-app notifications are created for new applications, application stage changes, interview scheduling/acceptance/decline/cancellation, and AI interview invitations/submissions/cancellations.
+- Notifications are private to each recipient, support read/unread state, and are shown in the workspace top bar.
+- Email/SMS/push delivery and interview rescheduling are not included.
+- Requires migration 0027 after migrations 0001–0026.

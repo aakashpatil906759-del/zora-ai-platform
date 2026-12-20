@@ -203,11 +203,18 @@ begin
     v_body := 'The candidate declined the interview for ' || coalesce(v_job_title, 'your job') || '.';
     v_href := '/employer/dashboard#jobs';
   elsif new.status = 'cancelled' then
-    v_recipient_id := new.candidate_id;
+    if v_actor_id = new.candidate_id then
+      v_recipient_id := new.employer_id;
+      v_title := 'Candidate cancelled interview';
+      v_body := 'The candidate cancelled the interview for ' || coalesce(v_job_title, 'your job') || '.';
+      v_href := '/employer/dashboard#jobs';
+    else
+      v_recipient_id := new.candidate_id;
+      v_title := 'Interview cancelled';
+      v_body := 'The interview for ' || coalesce(v_job_title, 'your application') || ' was cancelled.';
+      v_href := '/candidate/dashboard#interviews';
+    end if;
     v_event_type := 'interview_cancelled';
-    v_title := 'Interview cancelled';
-    v_body := 'The interview for ' || coalesce(v_job_title, 'your application') || ' was cancelled.';
-    v_href := '/candidate/dashboard#interviews';
   else
     return new;
   end if;
@@ -283,11 +290,18 @@ begin
     v_body := 'The candidate submitted the AI interview for ' || coalesce(v_job_title, 'your job') || '.';
     v_href := '/employer/dashboard#jobs';
   elsif new.status = 'cancelled' then
-    v_recipient_id := new.candidate_id;
+    if v_actor_id = new.candidate_id then
+      v_recipient_id := new.employer_id;
+      v_title := 'Candidate cancelled AI interview';
+      v_body := 'The candidate cancelled the AI interview for ' || coalesce(v_job_title, 'your job') || '.';
+      v_href := '/employer/dashboard#jobs';
+    else
+      v_recipient_id := new.candidate_id;
+      v_title := 'AI interview invitation cancelled';
+      v_body := 'The AI interview invitation for ' || coalesce(v_job_title, 'your application') || ' was cancelled.';
+      v_href := '/candidate/ai-interviews';
+    end if;
     v_event_type := 'ai_interview_cancelled';
-    v_title := 'AI interview invitation cancelled';
-    v_body := 'The AI interview invitation for ' || coalesce(v_job_title, 'your application') || ' was cancelled.';
-    v_href := '/candidate/ai-interviews';
   else
     return new;
   end if;
@@ -344,6 +358,15 @@ begin
   update public.job_applications
   set status = 'withdrawn', status_updated_at = now()
   where id = v_application.id;
+
+  -- A withdrawn application must not leave pending interviews or AI invitations active.
+  update public.job_interviews
+  set status = 'cancelled', updated_at = now()
+  where application_id = v_application.id and status in ('pending', 'accepted');
+
+  update public.job_ai_interviews
+  set status = 'cancelled', updated_at = now()
+  where application_id = v_application.id and status in ('invited', 'in_progress');
 
   insert into public.job_application_events(
     application_id, actor_id, actor_role, from_status, to_status, note
