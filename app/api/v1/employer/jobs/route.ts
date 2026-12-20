@@ -8,7 +8,7 @@ async function employerContext() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (profile?.role !== "employer") return { supabase, user: null, response: NextResponse.json({ error: "Employer access required." }, { status: 403 }) };
   const { data: employer } = await supabase.from("employer_profiles").select("verification_status").eq("user_id", user.id).maybeSingle();
-  if (employer?.verification_status !== "verified") return { supabase, user: null, response: NextResponse.json({ error: "Company verification must be approved before creating or managing jobs." }, { status: 403 }) };
+  if (employer?.verification_status !== "verified") return { supabase, user: null, response: NextResponse.json({ error: "Company verification is required to manage jobs." }, { status: 403 }) };
   return { supabase, user, response: null };
 }
 
@@ -16,13 +16,12 @@ export async function GET() {
   try {
     const { supabase, user, response } = await employerContext();
     if (response) return response;
-    const { data, error } = await supabase.from("jobs").select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,status,published_at,created_at").eq("employer_id", user!.id).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("jobs")
+      .select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,status,published_at,created_at")
+      .eq("employer_id", user!.id).order("created_at", { ascending: false });
     if (error) throw error;
     return NextResponse.json({ jobs: data ?? [] });
-  } catch (error) {
-    console.error("Employer jobs GET", error);
-    return NextResponse.json({ error: "Could not load jobs. Apply migration 0011 and retry." }, { status: 503 });
-  }
+  } catch { return NextResponse.json({ error: "Could not load jobs. Check the database configuration." }, { status: 503 }); }
 }
 
 export async function POST(request: Request) {
@@ -43,18 +42,39 @@ export async function POST(request: Request) {
     const salaryMax = input.salaryMax === "" || input.salaryMax == null ? null : Number(input.salaryMax);
     if (title.length < 5 || title.length > 140) return NextResponse.json({ error: "Job title must be 5–140 characters." }, { status: 400 });
     if (typeof roleFamily !== "string" || roleFamily.trim().length < 2 || roleFamily.trim().length > 100) return NextResponse.json({ error: "Choose a valid role family." }, { status: 400 });
-    if (!["full_time", "contract"].includes(String(employmentType))) return NextResponse.json({ error: "Choose full-time or contract." }, { status: 400 });
-    if (!["remote", "hybrid", "onsite"].includes(String(workplaceType))) return NextResponse.json({ error: "Choose remote, hybrid or onsite." }, { status: 400 });
-    if (location.length < 2 || location.length > 120) return NextResponse.json({ error: "Enter a job location." }, { status: 400 });
-    if (description.length < 80 || description.length > 10000) return NextResponse.json({ error: "Job description must be 80–10,000 characters." }, { status: 400 });
+    if (!["full_time", "contract"].includes(String(employmentType)) || !["remote", "hybrid", "onsite"].includes(String(workplaceType))) return NextResponse.json({ error: "Choose a valid employment and workplace type." }, { status: 400 });
+    if (location.length < 2 || location.length > 120 || description.length < 80 || description.length > 10000) return NextResponse.json({ error: "Enter a location and a description of 80–10,000 characters." }, { status: 400 });
     if ((salaryMin !== null && (!Number.isSafeInteger(salaryMin) || salaryMin < 0)) || (salaryMax !== null && (!Number.isSafeInteger(salaryMax) || salaryMax < 0)) || (salaryMin !== null && salaryMax !== null && salaryMax < salaryMin)) return NextResponse.json({ error: "Enter a valid annual salary range in INR." }, { status: 400 });
+    const details = { title, role_family: roleFamily.trim(), employment_type: employmentType, workplace_type: workplaceType, location, description, requirements, salary_min: salaryMin, salary_max: salaryMax, updated_at: new Date().toISOString() };
+    if (typeof input.jobId === "string") {
+      const { data: current } = await supabase.from("jobs").select("id,status,published_at").eq("id", input.jobId).eq("employer_id", user!.id).maybeSingle();
+      if (!current) return NextResponse.json({ error: "Job not found." }, { status: 404 });
+      const status = input.publish === true ? "published" : current.status;
+      const { data, error } = await supabase.from("jobs").update({ ...details, status, published_at: status === "published" ? current.published_at ?? new Date().toISOString() : current.published_at })
+        .eq("id", current.id).eq("employer_id", user!.id).select("id,title,status").single();
+      if (error) throw error;
+      return NextResponse.json({ job: data });
+    }
     const { data: company } = await supabase.from("employer_profiles").select("legal_company_name,company_name").eq("user_id", user!.id).maybeSingle();
-    const companyName = company?.legal_company_name || company?.company_name || "Verified employer";
-    const { data, error } = await supabase.from("jobs").insert({ employer_id: user!.id, employer_company_name: companyName, title, role_family: roleFamily.trim(), employment_type: employmentType, workplace_type: workplaceType, location, description, requirements, salary_min: salaryMin, salary_max: salaryMax, status: input.publish === true ? "published" : "draft", published_at: input.publish === true ? new Date().toISOString() : null }).select("id,title,status").single();
+    const { data, error } = await supabase.from("jobs").insert({ ...details, employer_id: user!.id,
+      employer_company_name: company?.legal_company_name || company?.company_name || "Verified employer",
+      status: input.publish === true ? "published" : "draft", published_at: input.publish === true ? new Date().toISOString() : null,
+    }).select("id,title,status").single();
     if (error) throw error;
     return NextResponse.json({ job: data }, { status: 201 });
-  } catch (error) {
-    console.error("Employer jobs POST", error);
-    return NextResponse.json({ error: "Could not save this job. Check the details and database migration." }, { status: 500 });
-  }
+  } catch { return NextResponse.json({ error: "Could not save the job. Check the details and database configuration." }, { status: 500 }); }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const { supabase, user, response } = await employerContext();
+    if (response) return response;
+    const body = await request.json() as { jobId?: unknown; status?: unknown };
+    if (typeof body.jobId !== "string" || body.status !== "closed") return NextResponse.json({ error: "Choose a job to close." }, { status: 400 });
+    const { data, error } = await supabase.from("jobs").update({ status: "closed", updated_at: new Date().toISOString() })
+      .eq("id", body.jobId).eq("employer_id", user!.id).eq("status", "published").select("id,title,status").maybeSingle();
+    if (error) throw error;
+    if (!data) return NextResponse.json({ error: "Published job not found." }, { status: 404 });
+    return NextResponse.json({ job: data });
+  } catch { return NextResponse.json({ error: "Could not close the job." }, { status: 500 }); }
 }

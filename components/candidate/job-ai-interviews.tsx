@@ -1,17 +1,234 @@
 "use client";
-import { useCallback,useEffect,useState } from "react";
-type Report={summary:string;strengths:string[];improvement_areas:string[];next_steps:string[]};
-type Interview={id:string;application_id:string;status:string;answer_count:number;transcript:{role:string;content:string}[];ai_report:Report|null;jobs:{title:string;role_family:string;description:string;requirements:string[]}|null};
-type Turn={question:string;competency:string;session_complete:boolean;feedback_summary:string;strengths:string[];improvement_areas:string[];next_steps:string[]};
-export function CandidateJobAIInterviews(){
- const [items,setItems]=useState<Interview[]>([]),[loading,setLoading]=useState(true),[active,setActive]=useState<Interview|null>(null),[answer,setAnswer]=useState(""),[turn,setTurn]=useState<Turn|null>(null),[busy,setBusy]=useState(false),[consent,setConsent]=useState(false),[error,setError]=useState(""),[listening,setListening]=useState(false);
- const load=useCallback(async()=>{try{const r=await fetch("/api/v1/job-ai-interviews",{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not load invitations.");setItems(b.interviews??[]);}catch(e){setError(e instanceof Error?e.message:"Could not load invitations.");}finally{setLoading(false);}},[]);
- useEffect(()=>{const t=window.setTimeout(()=>{void load();},0);return()=>window.clearTimeout(t);},[load]);
- async function start(item:Interview){setBusy(true);setError("");try{const r=await fetch("/api/v1/job-ai-interviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",interviewId:item.id,consentAcknowledged:consent})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not start interview.");setActive({...item,status:"in_progress",transcript:b.transcript,answer_count:b.answerCount});setTurn(b.turn);await load();}catch(e){setError(e instanceof Error?e.message:"Could not start interview.");}finally{setBusy(false);}}
 
- function speakQuestion(){if(typeof window==="undefined"||!("speechSynthesis" in window))return;window.speechSynthesis.cancel();const text=active?.transcript.filter(m=>m.role==="assistant").slice(-1)[0]?.content;if(!text)return;const utterance=new SpeechSynthesisUtterance(text);utterance.lang="en-IN";window.speechSynthesis.speak(utterance);}
- function dictateAnswer(){type ResultEvent={results: ArrayLike<ArrayLike<{transcript:string}>>};type Recognition={lang:string;interimResults:boolean;maxAlternatives:number;onresult:((event:ResultEvent)=>void)|null;onerror:(()=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};type SpeechWindow=Window&{SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};const w=window as SpeechWindow;const Ctor=w.SpeechRecognition??w.webkitSpeechRecognition;if(!Ctor){setError("Voice typing is not supported in this browser. You can type your answer instead.");return;}const recognition=new Ctor();recognition.lang="en-IN";recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onresult=(event)=>{const spoken=event.results[0]?.[0]?.transcript??"";setAnswer(v=>(v?v+" ":"")+spoken);};recognition.onerror=()=>setError("Voice input stopped. You can continue by typing.");recognition.onend=()=>setListening(false);setListening(true);setError("");recognition.start();}
- async function submit(){if(!active||answer.trim().length<10)return;setBusy(true);setError("");try{const r=await fetch("/api/v1/job-ai-interviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"answer",interviewId:active.id,answer})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Could not submit answer.");setAnswer("");setActive({...active,status:b.turn.session_complete?"submitted":"in_progress",transcript:b.transcript,answer_count:b.answerCount,ai_report:b.turn.session_complete?{summary:b.turn.feedback_summary,strengths:b.turn.strengths,improvement_areas:b.turn.improvement_areas,next_steps:b.turn.next_steps}:null});setTurn(b.turn);await load();}catch(e){setError(e instanceof Error?e.message:"Could not submit answer.");}finally{setBusy(false);}}
- if(active)return <div className="job-ai-room"><div className="job-ai-room-top"><div><span className="eyebrow">ZORA AI · JOB INTERVIEW</span><h2>{active.jobs?.title??"AI Interview"}</h2><p>{active.jobs?.role_family} · Up to 6 questions</p></div><span className="pill pill-blue">{active.status==="submitted"?"Submitted":active.answer_count+" / 6 answers"}</span></div><div className="job-ai-disclosure">This interview is AI-led. Your answers and transcript will be shared with the employer who invited you. AI feedback is assistive only; the employer makes all hiring decisions. Optional voice input uses your browser speech-recognition service; Zora does not save audio recordings.</div><div className="job-ai-transcript">{active.transcript.map((m,i)=><div className={"interview-message "+(m.role==="user"?"candidate-message":"ai-message")} key={i}><div className="message-author">{m.role==="user"?"YOU":"ZORA AI INTERVIEWER"}</div><p>{m.content}</p></div>)}</div>{busy&&<p className="muted">Zora is thinking…</p>}{(turn?.session_complete||active.status==="submitted")?<div className="panel interview-feedback"><span className="pill pill-green">Interview submitted</span><h3>AI-generated interview summary</h3><p>{turn?.feedback_summary??active.ai_report?.summary??"Your interview has been submitted. The employer can review the transcript."}</p><div className="feedback-columns"><div><h4>Strengths</h4><ul>{(turn?.strengths??active.ai_report?.strengths??[]).map((x,i)=><li key={i}>{x}</li>)}</ul></div><div><h4>Areas to explore</h4><ul>{(turn?.improvement_areas??active.ai_report?.improvement_areas??[]).map((x,i)=><li key={i}>{x}</li>)}</ul></div></div><h4>Suggested next steps</h4><ul>{(turn?.next_steps??active.ai_report?.next_steps??[]).map((x,i)=><li key={i}>{x}</li>)}</ul><p className="privacy-note">The employer receives your interview transcript. This AI summary is not a score or hiring recommendation.</p><button className="button button-secondary" onClick={()=>{setActive(null);setTurn(null);}}>Back to invitations</button></div>:active.status==="in_progress"?<form className="interview-answer-form" onSubmit={e=>{e.preventDefault();void submit();}}><div className="voice-tools"><button type="button" className="button button-secondary" onClick={speakQuestion}>🔊 Read question aloud</button><button type="button" className="button button-secondary" onClick={dictateAnswer} disabled={busy||listening}>{listening?"Listening…":"🎙 Dictate answer"}</button></div><label htmlFor="job-ai-answer">Your answer</label><textarea id="job-ai-answer" rows={5} maxLength={3000} minLength={10} value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Explain your approach, trade-offs and relevant experience…" disabled={busy}/><div className="answer-form-footer"><span>{answer.length}/3000 characters</span><button className="button button-primary" disabled={busy||answer.trim().length<10}>{busy?"Submitting…":"Submit answer →"}</button></div></form>:null}{error&&<div className="assessment-alert" role="alert">{error}</div>}</div>;
- return <section className="job-ai-invites">{error&&<div className="assessment-alert" role="alert">{error}</div>}{loading?<p className="muted">Loading AI interview invitations…</p>:items.length===0?<div className="empty-state">No AI interview invitations yet. Employers may invite you after shortlisting your application.</div>:items.map(item=><article className="candidate-job-card" key={item.id}><div className="ai-expert-card-heading"><div><h3>{item.jobs?.title??"Job interview"}</h3><p>{item.jobs?.role_family??"Role"}</p></div><span className={"pill "+(item.status==="submitted"?"pill-green":item.status==="cancelled"?"pill-amber":"pill-blue")}>{item.status.replaceAll("_"," ")}</span></div><p className="muted">Short, job-specific AI interview · {item.answer_count}/6 answers</p>{item.status==="invited"&&<><label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I consent to sending my interview answers to Zora&apos;s configured AI provider. I understand the employer who invited me can review my submitted transcript. I will not share sensitive personal information.</span></label><button className="button button-primary" disabled={busy||!consent} onClick={()=>void start(item)}>{busy?"Preparing…":"Start AI interview →"}</button></>}{item.status==="in_progress"&&<button className="button button-secondary" onClick={()=>{setActive(item);setError("");}}>Continue interview →</button>}{item.status==="submitted"&&<button className="button button-secondary" onClick={()=>{setActive(item);setTurn(null);}}>View submitted transcript</button>}</article>)}</section>;
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { JobInterviewEvidence, questionText, type InterviewMessage } from "@/components/interview/job-interview-evidence";
+
+type Report = { summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[] };
+type Interview = {
+  id: string; status: string; answer_count: number; transcript: InterviewMessage[];
+  ai_report: Report | null; created_at: string; submitted_at: string | null;
+  jobs: { title: string; role_family: string; employer_company_name: string | null } | null;
+};
+type Turn = { session_complete: boolean; feedback_summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[] };
+type Recognition = {
+  lang: string; interimResults: boolean; maxAlternatives: number;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null; onend: (() => void) | null;
+  start: () => void; stop: () => void;
+};
+type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+
+export function CandidateJobAIInterviews({ compact = false }: { compact?: boolean }) {
+  const [items, setItems] = useState<Interview[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [active, setActive] = useState<Interview | null>(null);
+  const [answer, setAnswer] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [voiceState, setVoiceState] = useState<"ready" | "speaking" | "listening">("ready");
+  const [speechAvailable, setSpeechAvailable] = useState(false);
+  const [readAvailable, setReadAvailable] = useState(false);
+  const [online, setOnline] = useState(true);
+  const recognition = useRef<Recognition | null>(null);
+
+  const stopVoice = useCallback(() => {
+    recognition.current?.stop();
+    recognition.current = null;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setVoiceState("ready");
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch("/api/v1/job-ai-interviews", { cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not load interviews.");
+      setItems(body.interviews ?? []);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load interviews."); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const w = window as SpeechWindow;
+      setSpeechAvailable(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+      setReadAvailable("speechSynthesis" in window);
+      setOnline(navigator.onLine);
+      void load();
+    }, 0);
+    const updateOnline = () => setOnline(navigator.onLine);
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
+      recognition.current?.stop();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, [load]);
+
+  async function post(body: object) {
+    const response = await fetch("/api/v1/job-ai-interviews", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not update the interview.");
+    return result as { transcript: InterviewMessage[]; answerCount: number; turn: Turn };
+  }
+
+  async function start(item: Interview) {
+    setBusy(true); setError("");
+    try {
+      const result = await post({ action: "start", interviewId: item.id, consentAcknowledged: consent });
+      setActive({ ...item, status: "in_progress", transcript: result.transcript, answer_count: result.answerCount });
+      setAnswer(""); setConsent(false); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not start the interview."); }
+    finally { setBusy(false); }
+  }
+
+  function open(item: Interview) { stopVoice(); setAnswer(drafts[item.id] ?? ""); setActive(item); setError(""); }
+  function exit() {
+    stopVoice();
+    if (active) setDrafts(value => ({ ...value, [active.id]: answer }));
+    setAnswer(""); setActive(null); setConsent(false); setError(""); void load();
+  }
+
+  const question = active?.transcript.filter(m => m.role === "assistant").at(-1);
+  function readQuestion() {
+    if (!question || !readAvailable) return;
+    stopVoice();
+    const utterance = new SpeechSynthesisUtterance(questionText(question.content));
+    utterance.lang = "en-IN";
+    utterance.onstart = () => setVoiceState("speaking");
+    utterance.onend = () => setVoiceState("ready");
+    utterance.onerror = () => setVoiceState("ready");
+    window.speechSynthesis.speak(utterance);
+  }
+  function dictate() {
+    if (voiceState === "listening") { stopVoice(); return; }
+    stopVoice();
+    const w = window as SpeechWindow;
+    const Constructor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Constructor) { setError("Voice typing is unavailable in this browser. Type your answer instead."); return; }
+    const instance = new Constructor();
+    instance.lang = "en-IN"; instance.interimResults = false; instance.maxAlternatives = 1;
+    instance.onresult = event => {
+      const spoken = event.results[0]?.[0]?.transcript ?? "";
+      setAnswer(value => (value ? value + " " : "") + spoken);
+    };
+    instance.onerror = () => { setError("Voice input stopped. You can continue by typing."); setVoiceState("ready"); };
+    instance.onend = () => { recognition.current = null; setVoiceState("ready"); };
+    recognition.current = instance;
+    try { instance.start(); setError(""); setVoiceState("listening"); }
+    catch { recognition.current = null; setError("Voice input could not start. You can type instead."); }
+  }
+
+  async function submit() {
+    if (!active || answer.trim().length < 10) return;
+    stopVoice(); setBusy(true); setError("");
+    try {
+      const result = await post({ action: "answer", interviewId: active.id, answer });
+      const report = result.turn.session_complete ? {
+        summary: result.turn.feedback_summary, strengths: result.turn.strengths,
+        improvement_areas: result.turn.improvement_areas, next_steps: result.turn.next_steps,
+      } : null;
+      setActive({ ...active, status: report ? "submitted" : "in_progress", transcript: result.transcript, answer_count: result.answerCount, ai_report: report });
+      setDrafts(value => ({ ...value, [active.id]: "" }));
+      setAnswer(""); await load();
+    } catch (e) {
+      setError((e instanceof Error ? e.message : "Could not submit the answer.") + " Refresh the interview list to check its saved state before retrying.");
+    } finally { setBusy(false); }
+  }
+
+  if (compact) {
+    const pending = items.filter(item => item.status === "invited" || item.status === "in_progress");
+    const completed = items.filter(item => item.status === "submitted").length;
+    return <div>{loading ? <p className="muted">Loading invitations…</p> : error ? <p role="alert">{error}</p> :
+      pending.length ? <div className="compact-interview-list">{pending.map(item =>
+        <div key={item.id}><strong>{item.jobs?.title ?? "Job interview"}</strong><span className="pill pill-blue">{item.status.replaceAll("_", " ")}</span></div>
+      )}</div> : <p className="muted">No pending AI interview invitations.</p>}
+      {completed > 0 && <p className="muted">{completed} submitted interview{completed === 1 ? "" : "s"} in history.</p>}
+      <Link href="/candidate/ai-interviews" className="text-link">View interview workspace and history →</Link>
+    </div>;
+  }
+
+  if (active?.status === "submitted") {
+    const report = active.ai_report;
+    return <section className="job-interview-workspace">
+      <button className="button button-secondary" onClick={exit}>← All interviews</button>
+      <div className="interview-hero result-hero"><div><span className="eyebrow">INTERVIEW RESULTS</span><h2>Interview submitted</h2>
+        <p>{active.jobs?.title ?? "Job interview"} · {active.answer_count} answers saved</p></div><span className="pill pill-green">Complete</span></div>
+      <div className="panel"><span className="eyebrow">AI SUMMARY</span><h3>Evidence and feedback</h3><p>{report?.summary ?? "No saved summary is available."}</p>
+        <div className="feedback-columns"><div><h4>Strengths</h4><ul>{(report?.strengths ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div>
+          <div><h4>Areas to explore</h4><ul>{(report?.improvement_areas ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div></div>
+        <h4>Suggested next steps</h4><ul>{(report?.next_steps ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul>
+        <p className="privacy-note">The inviting employer can review your transcript. AI feedback does not decide hiring outcomes.</p>
+      </div>
+      <details className="panel"><summary>Review your interview transcript</summary><JobInterviewEvidence transcript={active.transcript} /></details>
+    </section>;
+  }
+
+  if (active?.status === "in_progress") {
+    return <section className="job-interview-workspace">
+      <div className="workspace-toolbar"><button className="button button-secondary" onClick={exit} disabled={busy}>← Pause and exit</button>
+        <span className={"pill " + (online ? "pill-green" : "pill-amber")}>{online ? "Online" : "Offline"}</span></div>
+      <div className="interview-room-grid"><div className="room-main">
+        <div className="panel question-panel"><div className="room-progress-label"><span>Question {Math.min(active.answer_count + 1, 6)} of 6</span><span>{active.answer_count} answered</span></div>
+          <div className="room-progress" aria-label={active.answer_count + " of 6 answers saved"}>{Array.from({length: 6}, (_, i) => <span key={i} className={i < active.answer_count ? "done" : i === active.answer_count ? "current" : ""} />)}</div>
+          <span className="eyebrow">ZORA INTERVIEWER</span><h2>{question ? questionText(question.content) : "Your next question is unavailable."}</h2>
+          {readAvailable && <button className="button button-secondary" type="button" onClick={readQuestion}>Read question aloud</button>}
+        </div>
+        <form className="panel answer-panel" onSubmit={e => { e.preventDefault(); void submit(); }}>
+          <label htmlFor="job-ai-answer">Your answer</label>
+          <p className="muted">Explain your approach, trade-offs and relevant examples. Review dictated text before submitting.</p>
+          <textarea id="job-ai-answer" rows={7} maxLength={3000} minLength={10} value={answer} onChange={e => setAnswer(e.target.value)} disabled={busy} placeholder="Write your answer here…" />
+          <div className="answer-form-footer"><span className="muted">{answer.length}/3000</span>
+            {speechAvailable && <button className="button button-secondary" type="button" onClick={dictate} disabled={busy}>{voiceState === "listening" ? "Stop listening" : "Dictate answer"}</button>}
+            <button className="button button-primary" disabled={busy || !online || answer.trim().length < 10}>{busy ? "Submitting…" : "Submit answer →"}</button></div>
+        </form>
+      </div><aside className="room-side"><div className="interviewer-presence"><div className={"voice-orb " + voiceState} aria-hidden="true"><span /></div>
+        <strong>Zora AI interviewer</strong><span role="status">{voiceState === "speaking" ? "Speaking" : voiceState === "listening" ? "Listening" : busy ? "Preparing next turn" : "Ready"}</span></div>
+        <div className="panel room-note"><h4>Interview details</h4><p>{active.jobs?.title ?? "Job interview"}</p>
+          <p className="privacy-note">Submitted answers are saved and shared with the inviting employer. Browser voice services may process speech. Zora does not store audio recordings.</p>
+        </div></aside></div>
+      <details className="panel" open><summary>Saved conversation</summary><JobInterviewEvidence transcript={active.transcript} /></details>
+      {error && <div className="assessment-alert" role="alert">{error} <button className="button button-secondary" onClick={exit}>Return to interview list</button></div>}
+      {answer && <p className="privacy-note">Your draft stays in this page while you pause. Only submitted answers are saved to the server.</p>}
+    </section>;
+  }
+
+  if (active) {
+    return <section className="job-interview-workspace">
+      <button className="button button-secondary" onClick={exit}>← All interviews</button>
+      <div className="interview-hero"><div><span className="eyebrow">INTERVIEW SETUP</span><h2>{active.jobs?.title ?? "Job interview"}</h2>
+        <p>{active.jobs?.employer_company_name ?? "Inviting employer"} · {active.jobs?.role_family?.replaceAll("-", " ") ?? "Technical role"}</p></div></div>
+      <div className="setup-grid"><div className="panel"><h3>What to expect</h3><div className="setup-facts">
+        <div><span className="field-caption">Format</span><strong>Adaptive technical interview</strong></div>
+        <div><span className="field-caption">Length</span><strong>6 questions · allow around 15–25 minutes</strong></div>
+        <div><span className="field-caption">Interaction</span><strong>Text or browser voice</strong></div></div>
+        <p>Questions respond to your answers and the job requirements. Take time to explain your reasoning. You can leave and return after submitting a turn.</p>
+      </div><div className="panel"><h3>Before you begin</h3><p>Your answers are sent to Zora’s configured AI provider and the saved transcript is available to the inviting employer. Optional dictation asks your browser for microphone access and may use its speech service. Zora does not record audio. AI feedback supports human review.</p>
+        <label className="consent-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>I consent to this use of my answers and will avoid sensitive personal information.</span></label>
+        <button className="button button-primary" disabled={!consent || busy || !online} onClick={() => void start(active)}>{busy ? "Preparing…" : "Start interview →"}</button>
+      </div></div>{error && <p className="assessment-alert" role="alert">{error}</p>}
+    </section>;
+  }
+
+  return <section className="job-interview-workspace">
+    {error && <p className="assessment-alert" role="alert">{error}</p>}
+    {loading ? <p className="muted">Loading interview invitations…</p> : items.length === 0 ?
+      <div className="empty-state">No AI interview invitations yet. Employers may invite you after shortlisting your application.</div> :
+      <div className="invitation-grid">{items.map(item => <article className="panel invitation-card" key={item.id}>
+        <div className="evidence-meta"><span className="eyebrow">JOB INTERVIEW</span><span className={"pill " + (item.status === "submitted" ? "pill-green" : item.status === "cancelled" ? "pill-amber" : "pill-blue")}>{item.status.replaceAll("_", " ")}</span></div>
+        <h3>{item.jobs?.title ?? "Job interview"}</h3><p className="muted">{item.jobs?.employer_company_name ?? "Inviting employer"} · {item.jobs?.role_family?.replaceAll("-", " ") ?? "Technical role"}</p>
+        <p>{item.answer_count}/6 answers saved</p>
+        {item.status === "invited" && <button className="button button-primary" onClick={() => { setConsent(false); open(item); }}>Review setup →</button>}
+        {item.status === "in_progress" && <button className="button button-primary" onClick={() => open(item)}>Continue interview →</button>}
+        {item.status === "submitted" && <button className="button button-secondary" onClick={() => open(item)}>View results →</button>}
+      </article>)}</div>}
+  </section>;
 }

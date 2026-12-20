@@ -27,7 +27,7 @@ export function EmployerVerificationForm({userId,initial,documentUrl}:{userId:st
  return <div className="employer-verification">
   <div className="employer-verification-heading"><div><span className="ki-section-eyebrow">COMPANY TRUST CHECK</span><h2>Verify your company</h2><p>Submit accurate business details and one supporting document. Only administrators can approve verification.</p></div><span className={status==="verified"?"pill pill-green":status==="rejected"?"pill pill-amber":"pill pill-blue"}>{labels[status]??status}</span></div>
   {status==="under_review"&&<div className="notice"><strong>Your submission is in the review queue.</strong> Job publishing and private candidate discovery remain locked.</div>}
-  {status==="verified"&&<div className="assessment-success">Your company has been verified. Hiring features will be enabled in later releases.</div>}
+  {status==="verified"&&<div className="assessment-success">Your company is verified. You can manage jobs and review applicants in the hiring workspace.</div>}
   {status==="rejected"&&initial?.verification_notes&&<div className="assessment-alert"><strong>Reviewer feedback:</strong> {initial.verification_notes}</div>}
   {error&&<div className="assessment-alert" role="alert">{error}</div>}{message&&<div className="assessment-success" role="status">{message}</div>}
   <form className="employer-verification-form" onSubmit={submit}><div className="profile-form-grid">

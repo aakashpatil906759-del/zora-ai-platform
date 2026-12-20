@@ -20,7 +20,7 @@ The script reconstructs and extracts the application files into the repository r
 
 ## Run locally
 
-1. Install Node.js 22 (or Node.js >=20.9).
+1. Install Node.js 24 or newer.
 2. Copy `.env.example` to `.env.local`.
 3. Add your own Supabase project URL and publishable key. Add an OpenAI API key only if you want to use the AI features.
 4. Apply SQL migrations in `supabase/migrations` in ascending order. If your Supabase project already has earlier migrations applied, run only the missing ones.
@@ -38,8 +38,11 @@ Open http://localhost:3000.
 ```bash
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
+
+The [Full Stack practice workspace](docs/FULL_STACK_PRACTICE_V1.md) provides timed work samples and self-review. It does not create a qualification or submit work for administrator review.
 
 GitHub Actions runs these checks after restoring the source archive.
 
@@ -52,4 +55,4 @@ GitHub Actions runs these checks after restoring the source archive.
 - AI must not independently make final hiring decisions.
 - Candidates need understandable assessment outcomes and a fair appeal route.
 
-See `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/AI_ARCHITECTURE.md` after restoring the source.
+See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/AI_ARCHITECTURE.md`, and `docs/FRONTEND_WORKSPACE_UPGRADE.md`.

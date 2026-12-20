@@ -1,30 +1,27 @@
 # Zora project status
 
-**Current milestone:** Employer job management v0.1; next strategic track is AI Lab Expert assessment and project marketplace.
+**Current milestone:** Full Stack work sample practice. See `docs/FULL_STACK_PRACTICE_V1.md` for setup and validation scope. Traditional technology hiring remains the first marketplace priority.
 
-## Present in this starter
-- Next.js App Router + TypeScript app shell.
-- Public landing page.
-- Candidate/employer signup and login UI.
-- Supabase browser/server clients and Next.js 16 session-refresh proxy.
-- Auth callback route.
-- Database trigger that creates profile rows on auth signup.
-- Public role allow-list (candidate/employer); admin is manual only.
-- Role-based candidate, employer and admin dashboard foundations.
-- Candidate profile editor with private resume upload.
-- Candidate-reviewed AI resume-text profile suggestions.
-- Server-action signup and safe Supabase configuration diagnostic.
-- Initial RLS policies and column-level update permissions.
-- PRD, architecture, sprint plan, Windows setup guide and AI coding rules.
+## Full Stack practice v1
 
-## Not yet implemented
-- Employer company verification screens and reviewer workflow.
-- Job creation, search and applications.
-- Assessment authoring, delivery, grading and code-execution adapter.
-- Human assessment review, appeals and skill passport.
-- Server-enforced search eligibility query (qualification + consent + validity + employer verification).
-- Automatic PDF/DOCX text extraction, voice AI interviews, official scoring/qualification assessments, matching, notifications and external integrations.
-- Production privacy notice, terms, consent management, rate limiting and security test suite.
+- Added a reusable work sample blueprint and a 20-minute candidate practice workspace with four scenarios, tab-local drafts, self-review and worksheet export.
+- Official Full Stack submissions, administrator review and qualification are not implemented. No migration is needed for practice.
+
+## Implemented
+- Next.js App Router, TypeScript, Supabase Auth, cookie session refresh and role-protected dashboards.
+- Candidate profiles, private resumes, candidate-reviewed AI profile suggestions and role-family assessments with human review.
+- Employer verification, job creation and publication, candidate job search and consent-gated applications.
+- Employer applicant review, shortlist/interview/hire workflow, interview scheduling and job-specific AI interviews with a separate human scorecard.
+- Administrator queues for employer verification and assessment review.
+- Application activity and candidate-visible decision feedback use migration 0023.
+- Candidate and employer workspaces include job editing and closure, interview evidence, resume review and recent application updates. Optional application qualification sharing requires migration 0024.
+
+## Current gaps
+- Candidate application withdrawal and reapplication, delivered notifications, and interview rescheduling.
+- A complete current-qualification and consent gate for general employer discovery and explainable matching.
+- Real-time voice/video interviewing; current browser speech support does not record or store audio.
+- Assessment appeals, accommodation workflow, independent rubric calibration, and a full security test suite.
+- Production privacy/terms, consent management, deletion/retention controls and legal review.
 
 ## Candidate profile and resume v0.2
 - Added a candidate profile editor for name, city, headline, professional summary, experience, skills, links, availability and expected salary range.
@@ -154,3 +151,11 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Prompt hardening treats job descriptions and candidate answers as untrusted data; AI output fields and lengths are validated.
 - Requires migrations 0019, 0020, 0021 and 0022 in order. These migrations must be applied in Supabase before the corresponding features work.
 - Live voice/video conversation, independent AI model evaluation, robust concurrency/idempotency, candidate notifications, consent withdrawal/retention controls and full production security review remain outstanding.
+
+
+## General hiring application workflow v0.1
+- Added migration 0023 with participant-readable application stage history and a locked, verified-employer status RPC.
+- Employer stage changes now follow allowed forward transitions; hired and not-selected outcomes require at least 10 characters of candidate-visible, role-related context.
+- Candidate and employer application views show the same stage timeline and shared feedback. AI interview summaries do not move applications.
+- Existing applications are seeded with one snapshot of their known current status; earlier stages are not inferred.
+- Requires applying migration 0023 after migrations 0001–0022. Use `docs/APPLICATION_WORKFLOW_V0_1.md` for the stage rules and manual smoke checks.
