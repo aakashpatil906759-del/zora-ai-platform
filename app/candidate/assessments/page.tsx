@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PythonBackendAssessment } from "@/components/assessments/python-backend-assessment";
+import { roleWorkSampleTracks } from "@/lib/assessments/role-work-sample-tracks";
 import { requireRole } from "@/lib/auth/guards";
 
 export default async function CandidateAssessmentsPage() {
@@ -28,6 +29,18 @@ export default async function CandidateAssessmentsPage() {
         </div>
         <p className="muted">Practice does not create a qualification or affect employer discovery.</p>
         <div className="panel-actions"><Link href="/candidate/full-stack-practice" className="button button-secondary">Open practice →</Link></div>
+      </section>
+      <section className="panel">
+        <div className="panel-header"><div><h3>More technology role tracks</h3><p className="muted" style={{ margin: 0 }}>Each track uses short, difficult work samples and human qualification review.</p></div><span className="pill pill-blue">Role-based</span></div>
+        <div className="role-assessment-track-grid">
+          {roleWorkSampleTracks.map(track => (
+            <article className="role-assessment-track-card" key={track.slug}>
+              <div><h4>{track.name}</h4><p>{track.summary}</p></div>
+              <div className="role-assessment-track-meta"><span>{track.taskCount} work samples</span><span>{track.durationMinutes} minutes</span><span>Human review</span></div>
+              <Link href={"/candidate/assessments/" + track.slug} className="button button-secondary">View assessment →</Link>
+            </article>
+          ))}
+        </div>
       </section>
       <section className="panel">
         <div className="panel-header"><div><h3>AI Training &amp; Evaluation Specialist</h3><p className="muted" style={{ margin: 0 }}>For people who evaluate model responses, audit factuality and safety, and design robust AI tests.</p></div><span className="pill pill-blue">AI lab track</span></div>
