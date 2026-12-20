@@ -1,5 +1,6 @@
 import { Brand } from "@/components/brand";
 import { DashboardNavigation } from "@/components/dashboard-navigation";
+import { NotificationCenter } from "@/components/notification-center";
 import { signOut } from "@/app/actions";
 import type { Profile, UserRole } from "@/types/database";
 
@@ -54,6 +55,7 @@ export function DashboardShell({ profile, role, title, children }: Props) {
         <header className="topbar">
           <div><strong>{title}</strong><br/><small>{role === "candidate" ? "Candidate workspace" : role === "employer" ? "Employer workspace" : "Platform administration"}</small></div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <NotificationCenter />
             <span className="pill pill-blue">{role}</span>
             <span style={{ fontSize: 13, fontWeight: 700 }}>{profile.full_name}</span>
           </div>
