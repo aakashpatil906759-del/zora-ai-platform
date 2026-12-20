@@ -1,6 +1,11 @@
 # Zora project status
 
-**Current milestone:** Candidate and employer workspace upgrade. See `docs/FRONTEND_WORKSPACE_UPGRADE.md` for setup and validation scope. Traditional technology hiring remains the first marketplace priority.
+**Current milestone:** Full Stack work sample practice. See `docs/FULL_STACK_PRACTICE_V1.md` for setup and validation scope. Traditional technology hiring remains the first marketplace priority.
+
+## Full Stack practice v1
+
+- Added a reusable work sample blueprint and a 20-minute candidate practice workspace with four scenarios, tab-local drafts, self-review and worksheet export.
+- Official Full Stack submissions, administrator review and qualification are not implemented. No migration is needed for practice.
 
 ## Implemented
 - Next.js App Router, TypeScript, Supabase Auth, cookie session refresh and role-protected dashboards.

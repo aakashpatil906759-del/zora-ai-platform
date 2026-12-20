@@ -38,8 +38,11 @@ Open http://localhost:3000.
 ```bash
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
+
+The [Full Stack practice workspace](docs/FULL_STACK_PRACTICE_V1.md) provides timed work samples and self-review. It does not create a qualification or submit work for administrator review.
 
 GitHub Actions runs these checks after restoring the source archive.
 
