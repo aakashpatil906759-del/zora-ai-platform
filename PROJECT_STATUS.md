@@ -187,3 +187,10 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Employer API returns the candidate's email only after explicit acceptance and only while discovery consent remains enabled.
 - Request actions are audit logged and both parties receive in-app notifications. Private request tables have no direct authenticated table access.
 - Requires migration 0029 after migrations 0001–0028.
+
+
+## Interview rescheduling and audit history v0.1
+- Employers can reschedule an existing interview without creating a duplicate.
+- Rescheduling clears the prior acceptance/decline, returns the invitation to pending, and notifies the candidate to confirm the new time.
+- An append-only event history records initial scheduling, changes and candidate responses.
+- Requires migration 0030 after migrations 0001–0029.
