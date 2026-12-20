@@ -59,6 +59,51 @@ alter table public.candidate_contact_request_events enable row level security;
 revoke all on public.candidate_contact_requests from public, anon, authenticated;
 revoke all on public.candidate_contact_request_events from public, anon, authenticated;
 
+-- Turning global employer discovery off also permanently revokes previously shared
+-- contact grants, so turning discovery back on does not silently restore them.
+create or replace function public.revoke_introductions_when_candidate_opts_out()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_request record;
+  v_job_title text;
+begin
+  if old.is_discoverable is true and new.is_discoverable is false then
+    for v_request in
+      update public.candidate_contact_requests
+      set status = 'revoked', responded_at = now(), contact_shared_at = null
+      where candidate_id = new.user_id and status = 'accepted'
+      returning id, employer_id, job_id
+    loop
+      insert into public.candidate_contact_request_events(request_id, actor_id, event_type, note)
+      values (v_request.id, new.user_id, 'revoked', 'Candidate disabled employer discovery.');
+
+      select j.title into v_job_title from public.jobs j where j.id = v_request.job_id;
+      insert into public.user_notifications(
+        recipient_id, actor_id, event_type, title, body, href, resource_type, resource_id
+      ) values (
+        v_request.employer_id, new.user_id, 'intro_revoked',
+        'Candidate revoked contact sharing',
+        'The candidate disabled employer discovery. Contact details are no longer shared for ' || coalesce(v_job_title, 'the role') || '.',
+        '/employer/dashboard#talent', 'candidate_contact_request', v_request.id
+      );
+    end loop;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.revoke_introductions_when_candidate_opts_out() from public, anon, authenticated;
+
+drop trigger if exists candidate_profile_revoke_introductions on public.candidate_profiles;
+create trigger candidate_profile_revoke_introductions
+after update of is_discoverable on public.candidate_profiles
+for each row
+when (old.is_discoverable is true and new.is_discoverable is false)
+execute function public.revoke_introductions_when_candidate_opts_out();
+
 create or replace function public.employer_request_candidate_introduction(
   p_job_id uuid,
   p_candidate_id uuid,
