@@ -11,8 +11,8 @@ type Job = {
 
 type Competency = {
   name: string;
-  earned: number;
-  available: number;
+  earned: number | null;
+  available: number | null;
 };
 
 type Candidate = {
@@ -175,9 +175,9 @@ export function EmployerTalentDiscovery() {
                 {!!candidate.skills?.length && <div className="ai-expert-skills">{candidate.skills.map(skill => <span key={skill}>{skill}</span>)}</div>}
                 {!!candidate.competencies?.length && (
                   <div className="ai-expert-scorecard">
-                    <strong>Assessment evidence · objective results reviewed by a human</strong>
+                    <strong>Role assessment evidence · human reviewed</strong>
                     <div>{candidate.competencies.map(item => (
-                      <span key={item.name}>{item.name}: <b>{item.earned}/{item.available}</b></span>
+                      <span key={item.name}>{item.name}: <b>{item.available && item.available > 0 ? `${item.earned ?? 0}/${item.available}` : "written evidence reviewed"}</b></span>
                     ))}</div>
                   </div>
                 )}

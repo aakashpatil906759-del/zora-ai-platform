@@ -110,7 +110,7 @@ export function AssessmentReviewQueue() {
         <details className="assessment-review-evidence" open>
           <summary>Answer evidence ({review.feedback?.length ?? 0} questions)</summary>
           <div className="assessment-feedback-list">{(review.feedback || []).map((item) => <div className="assessment-feedback-item" key={item.questionId}>
-            <div className="assessment-feedback-top"><strong>{item.questionId.toUpperCase()} · {item.competency}</strong><span className={item.isCorrect ? "assessment-correct" : "assessment-incorrect"}>{item.isCorrect ? "Correct" : "Incorrect"} · {item.pointsEarned}/{item.pointsAvailable}</span></div>
+            <div className="assessment-feedback-top"><strong>{item.questionId.toUpperCase()} · {item.competency}</strong>{item.candidateResponse !== undefined ? <span className="pill pill-amber">Human review</span> : <span className={item.isCorrect ? "assessment-correct" : "assessment-incorrect"}>{item.isCorrect ? "Correct" : "Incorrect"} · {item.pointsEarned}/{item.pointsAvailable}</span>}</div>
             {item.candidateResponse !== undefined ? <>
               <p>{item.prompt}</p>
               <div className="evidence-answer"><strong>Candidate response</strong><p>{item.candidateResponse}</p></div>
