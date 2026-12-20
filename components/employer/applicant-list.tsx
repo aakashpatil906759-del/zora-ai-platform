@@ -12,6 +12,8 @@ type ApplicationEvent = {
   actorRole: string;
   createdAt: string;
 };
+type QualificationEvidence = { applicationId: string; role: string; reviewedAt: string; score: number; maxScore: number; competencies: { name: string; earned: number; available: number }[] };
+
 type Applicant = {
   applicationId: string;
   candidateId: string;
@@ -57,6 +59,7 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [evidence, setEvidence] = useState<QualificationEvidence[] | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,6 +69,7 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not load applicants.");
       setItems(body.applications ?? []);
+      setEvidence(body.qualificationEvidenceAvailable ? body.qualificationEvidence ?? [] : null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load applicants.");
     } finally {
@@ -118,6 +122,7 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
             ? <div className="empty-state">No applications for this job yet.</div>
             : items.map((applicant) => {
               const availableStages = nextStages[applicant.status] ?? [];
+              const qualification = evidence?.find(item => item.applicationId === applicant.applicationId);
               return (
                 <article className="employer-applicant-card" key={applicant.applicationId}>
                   <div className="ai-expert-card-heading">
@@ -136,6 +141,12 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
                     {applicant.availability && <span>{applicant.availability.replaceAll("_", " ")}</span>}
                   </div>
                   {applicant.skills?.length > 0 && <div className="ai-expert-skills">{applicant.skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
+                  <section className="qualification-evidence"><span className="field-caption">Qualification evidence</span>
+                    {qualification ? <><strong>{qualification.role} · Human reviewed</strong>
+                      <p className="muted">Reviewed {new Date(qualification.reviewedAt).toLocaleDateString("en-IN")} · Objective result {qualification.score}/{qualification.maxScore}</p>
+                      <div className="ai-expert-skills">{qualification.competencies.map(c => <span key={c.name}>{c.name}: {c.earned}/{c.available}</span>)}</div></> :
+                      <p className="muted">{evidence === null ? "Qualification evidence is unavailable. Check the workspace configuration." : "No shared qualification evidence for this role."}</p>}
+                  </section>
                   {applicant.coverNote && <p className="candidate-job-description">{applicant.coverNote}</p>}
                   <div className="ai-expert-links">
                     {applicant.portfolioUrl && <a href={applicant.portfolioUrl} target="_blank" rel="noreferrer">Portfolio ↗</a>}

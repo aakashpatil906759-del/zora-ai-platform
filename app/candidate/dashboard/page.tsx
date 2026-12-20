@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { CandidateActivityUpdates } from "@/components/candidate/activity-updates";
 import { CandidateApplications } from "@/components/candidate/applications";
 import { CandidateInterviews } from "@/components/candidate/interviews";
 import { CandidateJobAIInterviews } from "@/components/candidate/job-ai-interviews";
@@ -9,31 +10,47 @@ import { CandidateJobAIInterviews } from "@/components/candidate/job-ai-intervie
 export default async function CandidateDashboardPage() {
   const profile = await requireRole("candidate");
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("candidate_profiles")
-    .select("city, headline, experience_years, skills, resume_path, github_url, portfolio_url, linkedin_url")
-    .eq("user_id", profile.id)
-    .maybeSingle();
-
-  const values = [
-    Boolean(data?.city),
-    Boolean(data?.headline),
-    data?.experience_years !== null && data?.experience_years !== undefined,
-    Boolean(data?.skills?.length),
-    Boolean(data?.resume_path),
-    Boolean(data?.github_url || data?.portfolio_url || data?.linkedin_url),
-  ];
-  const completion = Math.round((values.filter(Boolean).length / values.length) * 100);
-
-  return (
-    <DashboardShell profile={profile} role="candidate" title="Candidate overview">
-      <div className="page-title"><div><h1>Hello, {profile.full_name.split(" ")[0]}.</h1><p>Your Zora profile is the starting point for a role-specific skill journey.</p></div><span className="pill pill-blue">Candidate workspace</span></div>
-      <div className="notice"><span aria-hidden="true">◆</span><div><strong>Zora qualification rule</strong><br/>You will appear in employer talent searches only after passing the relevant role-specific assessment and enabling employer discovery. You can build your profile and practise now.</div></div>
-      <div className="stats-grid"><div className="stat-card"><span>Profile completion</span><strong>{completion}%</strong></div><div className="stat-card"><span>Role qualifications</span><strong>0</strong></div><div className="stat-card"><span>Applications</span><strong>0</strong></div></div>
-      <section className="panel"><div className="panel-header"><div><h3>Build your professional profile</h3><p className="muted" style={{ margin: 0 }}>Add your skills, experience, portfolio and resume. You can review and edit everything Zora stores.</p></div><span className="pill pill-blue">Step 1</span></div><div className="profile-quick-grid"><div className="kv"><span>Full name</span><strong>{profile.full_name}</strong></div><div className="kv"><span>Email</span><strong>{profile.email}</strong></div><div className="kv"><span>Resume</span><strong>{data?.resume_path ? "Uploaded" : "Not uploaded"}</strong></div><div className="kv"><span>Discovery</span><strong>Locked until role qualification</strong></div></div><div className="panel-actions"><Link href="/candidate/profile" className="button button-primary">Complete my profile →</Link></div></section>
-      <section className="panel" id="assessments"><div className="panel-header"><div><h3>Your role qualification</h3><p className="muted" style={{ margin: 0 }}>Complete a role-specific technical screen. Human review is required before any qualification.</p></div><span className="pill pill-amber">Review required</span></div><div className="empty-state">Start with the Python Backend technical screen. Your profile remains hidden from employer search until you are qualified and have enabled discovery.<br/><br/><Link href="/candidate/assessments" className="button button-primary">View role assessments →</Link> <Link href="/candidate/interview-practice" className="button button-secondary">Practise with AI →</Link></div></section>
-      <section className="panel" id="ai-interviews"><div className="panel-header"><div><h3>AI job interview invitations</h3><p className="muted">Complete employer-invited, job-specific interviews.</p></div><Link href="/candidate/ai-interviews" className="text-link">Open interview room →</Link></div><CandidateJobAIInterviews/></section><section className="panel" id="interviews"><div className="panel-header"><h3>Live interview invitations</h3></div><CandidateInterviews/></section>
-      <section className="panel" id="applications"><div className="panel-header"><h3>My applications</h3><Link href="/candidate/jobs" className="text-link">Explore jobs →</Link></div><CandidateApplications/></section>
-    </DashboardShell>
-  );
+  const [details, eligibility, applications, interviews, attempts] = await Promise.all([
+    supabase.from("candidate_profiles").select("city,headline,experience_years,skills,resume_path,github_url,portfolio_url,linkedin_url,is_discoverable").eq("user_id", profile.id).maybeSingle(),
+    supabase.from("candidate_role_eligibility").select("status,role_family_slug").eq("candidate_id", profile.id),
+    supabase.from("job_applications").select("id,status").eq("candidate_id", profile.id),
+    supabase.from("job_interviews").select("id,status,starts_at").eq("candidate_id", profile.id).in("status", ["pending", "accepted"]).gte("starts_at", new Date().toISOString()),
+    supabase.from("assessment_attempts").select("id,status,assessment_slug,expires_at").eq("candidate_id", profile.id).eq("status", "in_progress").gte("expires_at", new Date().toISOString()),
+  ]);
+  const data = details.data;
+  const fields = [Boolean(data?.city), Boolean(data?.headline), data?.experience_years != null,
+    Boolean(data?.skills?.length), Boolean(data?.resume_path), Boolean(data?.github_url || data?.portfolio_url || data?.linkedin_url)];
+  const completion = Math.round(fields.filter(Boolean).length / fields.length * 100);
+  const qualified = (eligibility.data ?? []).filter(item => item.status === "qualified").length;
+  const discovery = qualified > 0 && data?.is_discoverable;
+  return <DashboardShell profile={profile} role="candidate" title="Candidate overview">
+    <div className="workspace-banner"><div><span className="eyebrow">CANDIDATE WORKSPACE</span>
+      <h1>Hello, {profile.full_name.split(" ")[0]}.</h1><p>Track your applications, prepare for interviews and build your professional profile.</p>
+      <div className="actions"><Link href="/candidate/jobs" className="button button-primary">Explore jobs →</Link>
+        <Link href="/candidate/profile" className="button button-secondary">Edit profile</Link></div></div>
+      <div className="banner-art" aria-hidden="true"><span>✳</span></div></div>
+    <div className="stats-grid workspace-stats">
+      <div className="stat-card"><span>Profile completion</span><strong>{details.error ? "—" : completion + "%"}</strong></div>
+      <div className="stat-card"><span>Qualified roles</span><strong>{eligibility.error ? "—" : qualified}</strong></div>
+      <div className="stat-card"><span>Applications</span><strong>{applications.error ? "—" : applications.data.length}</strong></div>
+      <div className="stat-card"><span>Upcoming interviews</span><strong>{interviews.error ? "—" : interviews.data.length}</strong></div>
+    </div>
+    <section className="panel"><div className="panel-header"><div><span className="eyebrow">PROFILE</span><h3>Professional identity</h3></div>
+      <span className="pill pill-blue">{discovery ? "Discovery enabled" : "Discovery limited"}</span></div>
+      <p className="muted">{data?.headline || "Add a headline and skills to describe your experience."}{data?.experience_years != null ? " · " + data.experience_years + " years experience" : ""}</p>
+      {!!data?.skills?.length && <div className="ai-expert-skills">{data.skills.map((skill: string) => <span key={skill}>{skill}</span>)}</div>}
+      <p className="privacy-note">Employer discovery requires a human reviewed role qualification and your opt in.</p>
+      <Link href="/candidate/profile" className="text-link">Open profile and resume workspace →</Link></section>
+    <section className="panel" id="assessments"><div className="panel-header"><div><span className="eyebrow">SKILLS</span><h3>Role qualifications</h3>
+      <p className="muted">Complete a practical technical screen and track human review.</p></div></div>
+      {eligibility.error ? <p className="muted">Qualification status is unavailable.</p> : (eligibility.data ?? []).map(item => <p className="muted" key={item.role_family_slug}>{item.role_family_slug.replaceAll("-", " ")} · {item.status.replaceAll("_", " ")}</p>)}
+      {attempts.data?.map(attempt => <p className="muted" key={attempt.id}>{attempt.assessment_slug.replaceAll("-", " ")} · Assessment in progress</p>)}
+      <div className="panel-actions"><Link href="/candidate/assessments" className="button button-primary">View assessments →</Link>
+        <Link href="/candidate/interview-practice" className="button button-secondary">Practise with AI</Link></div></section>
+    <section className="panel" id="ai-interviews"><div className="panel-header"><div><span className="eyebrow">INTERVIEWS</span><h3>AI interview invitations</h3></div></div>
+      <CandidateJobAIInterviews compact /></section>
+    <section className="panel" id="interviews"><div className="panel-header"><h3>Scheduled interviews</h3></div><CandidateInterviews /></section>
+    <section className="panel"><div className="panel-header"><div><span className="eyebrow">ACTIVITY</span><h3>Recent updates</h3></div></div><CandidateActivityUpdates /></section>
+    <section className="panel" id="applications"><div className="panel-header"><h3>My applications</h3><Link href="/candidate/jobs" className="text-link">Explore jobs →</Link></div><CandidateApplications /></section>
+  </DashboardShell>;
 }

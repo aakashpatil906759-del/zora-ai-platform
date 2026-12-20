@@ -18,7 +18,9 @@ export async function GET(request: Request) {
     const { data, error } = await query;
     if (error) throw error;
     const jobs = (data ?? []).map(({ employer_company_name, ...job }) => ({ ...job, companyName: employer_company_name || "Verified employer" }));
-    return NextResponse.json({ jobs });
+    const { data: applications, error: applicationError } = await supabase.from("job_applications").select("job_id").eq("candidate_id", user.id);
+    if (applicationError) throw applicationError;
+    return NextResponse.json({ jobs, appliedJobIds: (applications ?? []).map(item => item.job_id) });
   } catch (error) {
     console.error("Candidate jobs GET", error);
     return NextResponse.json({ error: "Could not load jobs." }, { status: 500 });
@@ -32,13 +34,14 @@ export async function POST(request: Request) {
     if (authError || !user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profile?.role !== "candidate") return NextResponse.json({ error: "Candidate access required." }, { status: 403 });
-    const body = await request.json() as { jobId?: unknown; coverNote?: unknown; consent?: unknown };
+    const body = await request.json() as { jobId?: unknown; coverNote?: unknown; consent?: unknown; shareQualification?: unknown };
     if (typeof body.jobId !== "string" || body.consent !== true || (typeof body.coverNote === "string" && body.coverNote.length > 3000))
       return NextResponse.json({ error: "Confirm consent and provide valid application details." }, { status: 400 });
     const { data, error } = await supabase.from("job_applications").insert({
-      job_id: body.jobId, candidate_id: user.id, cover_note: typeof body.coverNote === "string" ? body.coverNote.trim() : "",
+      job_id: body.jobId, candidate_id: user.id, ...(body.shareQualification === true ? { qualification_sharing_consent_at: new Date().toISOString() } : {}), cover_note: typeof body.coverNote === "string" ? body.coverNote.trim() : "",
     }).select("id,status").single();
     if (error) {
+      if (body.shareQualification === true && (error.code === "PGRST204" || error.code === "42703")) return NextResponse.json({ error: "Qualification sharing requires migration 0024. Uncheck sharing to apply without it." }, { status: 503 });
       if (error.code === "23505") return NextResponse.json({ error: "You have already applied to this job." }, { status: 409 });
       throw error;
     }

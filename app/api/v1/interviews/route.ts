@@ -29,7 +29,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const { supabase, user, role, response } = await getContext();
+    const { supabase, role, response } = await getContext();
     if (response) return response;
     if (role !== "employer") return NextResponse.json({ error: "Only employers can propose interviews." }, { status: 403 });
     const body = await request.json() as Record<string, unknown>;

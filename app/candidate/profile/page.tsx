@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { CandidateProfileForm } from "@/components/candidate/profile-form";
+import { ResumeWorkspace } from "@/components/candidate/resume-workspace";
 import { requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,6 +59,7 @@ export default async function CandidateProfilePage() {
     <DashboardShell profile={profile} role="candidate" title="My professional profile">
       <div className="breadcrumb-row"><Link href="/candidate/dashboard" className="text-link">← Candidate overview</Link></div>
       <div className="page-title"><div><h1>Your professional profile</h1><p>Build a clear, accurate record of your experience, skills and work.</p></div><span className="pill pill-blue">Editable profile</span></div>
+      <ResumeWorkspace />
       <CandidateProfileForm
         userId={profile.id}
         fullName={profile.full_name}

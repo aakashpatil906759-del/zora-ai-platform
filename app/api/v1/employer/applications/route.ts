@@ -24,7 +24,8 @@ export async function GET(request: Request) {
       console.error(error.message);
       return NextResponse.json({ error: "Could not load applicants. Apply migrations 0015 and 0023." }, { status: 503 });
     }
-    return NextResponse.json(data);
+    const evidence = await supabase.rpc("employer_application_qualification_evidence", { p_job_id: jobId });
+    return NextResponse.json({ ...data, qualificationEvidence: evidence.data ?? [], qualificationEvidenceAvailable: !evidence.error });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Could not load applicants." }, { status: 500 });

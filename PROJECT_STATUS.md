@@ -1,6 +1,6 @@
 # Zora project status
 
-**Current milestone:** General hiring application workflow v0.1. Traditional technology hiring remains the first marketplace priority.
+**Current milestone:** Candidate and employer workspace upgrade. See `docs/FRONTEND_WORKSPACE_UPGRADE.md` for setup and validation scope. Traditional technology hiring remains the first marketplace priority.
 
 ## Implemented
 - Next.js App Router, TypeScript, Supabase Auth, cookie session refresh and role-protected dashboards.
@@ -8,10 +8,11 @@
 - Employer verification, job creation and publication, candidate job search and consent-gated applications.
 - Employer applicant review, shortlist/interview/hire workflow, interview scheduling and job-specific AI interviews with a separate human scorecard.
 - Administrator queues for employer verification and assessment review.
-- Application activity and candidate-visible decision feedback are implemented on the development branch; apply migration 0023 before using this workflow.
+- Application activity and candidate-visible decision feedback use migration 0023.
+- Candidate and employer workspaces include job editing and closure, interview evidence, resume review and recent application updates. Optional application qualification sharing requires migration 0024.
 
 ## Current gaps
-- Job edit/close controls, candidate application withdrawal and reapplication, notifications, and interview rescheduling.
+- Candidate application withdrawal and reapplication, delivered notifications, and interview rescheduling.
 - A complete current-qualification and consent gate for general employer discovery and explainable matching.
 - Real-time voice/video interviewing; current browser speech support does not record or store audio.
 - Assessment appeals, accommodation workflow, independent rubric calibration, and a full security test suite.

@@ -55,7 +55,7 @@ export async function GET(request: Request) {
   try {
     const {supabase,user,role,response}=await context(); if(response)return response;
     const url=new URL(request.url), applicationId=url.searchParams.get("applicationId"), jobId=url.searchParams.get("jobId");
-    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,employer_review,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements)");
+    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,employer_review,employer_reviewed_at,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements,employer_company_name)");
     if(role==="candidate") query=query.eq("candidate_id",user!.id);
     else {
       const {data:employer}=await supabase.from("employer_profiles").select("verification_status").eq("user_id",user!.id).maybeSingle();
