@@ -1,11 +1,15 @@
 # Zora project status
 
-**Current milestone:** Full Stack work sample practice. See `docs/FULL_STACK_PRACTICE_V1.md` for setup and validation scope. Traditional technology hiring remains the first marketplace priority.
+**Current milestone:** General role-qualified talent discovery and official Full Stack work-sample assessment. Traditional technology hiring remains the first marketplace priority.
 
-## Full Stack practice v1
+## Full Stack assessment and practice
 
-- Added a reusable work sample blueprint and a 20-minute candidate practice workspace with four scenarios, tab-local drafts, self-review and worksheet export.
-- Official Full Stack submissions, administrator review and qualification are not implemented. No migration is needed for practice.
+- Added a 25-minute official Full Stack work-sample assessment with four separate, versioned prompts and candidate-side draft recovery.
+- Official submissions are stored in the existing private assessment attempt tables with server-side expiry and ownership checks.
+- The administrator assessment queue presents written responses and competency guidance; objective score fields remain null.
+- Qualification requires explicit administrator review, written notes and an audit record. General talent discovery also requires candidate opt-in and a verified employer.
+- The separate 20-minute practice workspace remains available and does not create a qualification.
+- Requires migration 0026 after migrations 0001–0025.
 
 ## Implemented
 - Next.js App Router, TypeScript, Supabase Auth, cookie session refresh and role-protected dashboards.
