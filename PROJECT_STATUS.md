@@ -172,3 +172,10 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Notifications are private to each recipient, support read/unread state, and are shown in the workspace top bar.
 - Email/SMS/push delivery and interview rescheduling are not included.
 - Requires migration 0027 after migrations 0001–0026.
+
+
+## Additional technology role assessments v1
+- Added six role-specific work samples: Frontend Developer, Backend Developer, Data Analyst, DevOps Engineer, Machine Learning Engineer and QA Engineer.
+- Versioned generic definitions expose candidate prompts while keeping reviewer rubrics private.
+- All submissions use server-timed attempts and the existing admin human-review/audit process; score fields remain null.
+- Requires migration 0028 after migrations 0001–0027.
