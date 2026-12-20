@@ -19,7 +19,7 @@ type Payload = {
     instructions: string[];
     tasks: Task[];
   };
-  eligibility: { status: string; updatedAt: string } | null;
+  eligibility: { status: string; updatedAt: string; reviewNotes?: string | null } | null;
   activeAttempt: { id: string; startedAt: string; expiresAt: string; status: string } | null;
 };
 
@@ -232,6 +232,12 @@ export function FullStackAssessment({ candidateId }: { candidateId: string }) {
       </div>
       <span className={eligibility === "rejected" ? "pill pill-amber" : "pill pill-blue"}>{eligibility === "rejected" ? "Retake available" : "Human review required"}</span>
     </div>
+    {eligibility === "rejected" && payload.eligibility?.reviewNotes && <section className="panel assessment-instructions">
+      <span className="ki-section-eyebrow">HUMAN REVIEW FEEDBACK</span>
+      <h3>What the reviewer noted</h3>
+      <p>{payload.eligibility.reviewNotes}</p>
+      <p className="muted">This feedback is from a human reviewer. Use it to prepare before attempting the role assessment again.</p>
+    </section>}
     <section className="assessment-hero-card">
       <div className="assessment-hero-main"><span className="ki-section-eyebrow">ASSESSMENT · FULL STACK</span><h2>{payload.assessment.title}</h2>
         <p>Short, difficult scenarios covering frontend state, resilient APIs, safe database change and production incident response.</p>

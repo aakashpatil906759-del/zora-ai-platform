@@ -12,14 +12,33 @@ async function requireCandidate() {
 
 export async function GET() {
   try {
-    const { supabase, response } = await requireCandidate();
+    const { supabase, user, response } = await requireCandidate();
     if (response) return response;
-    const { data, error } = await supabase.rpc("get_python_backend_assessment");
-    if (error) {
-      console.error("Assessment load failed:", error.message);
+    const [assessment, eligibility] = await Promise.all([
+      supabase.rpc("get_python_backend_assessment"),
+      supabase.from("candidate_role_eligibility")
+        .select("status,updated_at,review_notes")
+        .eq("candidate_id", user!.id)
+        .eq("role_family_slug", "python-backend")
+        .maybeSingle(),
+    ]);
+    if (assessment.error) {
+      console.error("Assessment load failed:", assessment.error.message);
       return NextResponse.json({ error: "Assessment is not available. Apply Supabase migration 0006 and try again." }, { status: 503 });
     }
-    return NextResponse.json(data);
+    if (eligibility.error) {
+      console.error("Candidate assessment status:", eligibility.error.message);
+      return NextResponse.json({ error: "Could not load your qualification status." }, { status: 503 });
+    }
+    const payload = assessment.data as Record<string, unknown>;
+    return NextResponse.json({
+      ...payload,
+      eligibility: eligibility.data ? {
+        status: eligibility.data.status,
+        updatedAt: eligibility.data.updated_at,
+        reviewNotes: eligibility.data.review_notes,
+      } : (payload.eligibility ?? null),
+    });
   } catch (error) {
     console.error("Assessment route error:", error);
     return NextResponse.json({ error: "Unable to load the assessment right now." }, { status: 500 });

@@ -67,7 +67,7 @@ begin
       from jsonb_array_elements(v_definition.tasks) with ordinality as t(task,ord))
     ),
     'eligibility',case when v_eligibility.candidate_id is null then null else
-      jsonb_build_object('status',v_eligibility.status,'updatedAt',v_eligibility.updated_at) end,
+      jsonb_build_object('status',v_eligibility.status,'updatedAt',v_eligibility.updated_at,'reviewNotes',v_eligibility.review_notes) end,
     'activeAttempt',case when v_attempt.id is null then null else
       jsonb_build_object('id',v_attempt.id,'startedAt',v_attempt.started_at,'expiresAt',v_attempt.expires_at,'status',v_attempt.status) end
   );

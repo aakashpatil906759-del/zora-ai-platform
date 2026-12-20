@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { AssessmentAttempt, AssessmentQuestion, AssessmentSubmissionResult, PythonBackendAssessment as AssessmentDefinition } from "@/lib/assessments/python-backend-v1";
 import { getRemainingSeconds } from "@/lib/assessments/python-backend-v1";
 
-type Payload = { assessment: AssessmentDefinition; activeAttempt: AssessmentAttempt | null; eligibility: { status: string; updatedAt: string } | null };
+type Payload = { assessment: AssessmentDefinition; activeAttempt: AssessmentAttempt | null; eligibility: { status: string; updatedAt: string; reviewNotes?: string | null } | null };
 const fmt = (s: number) => ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2);
 
 export function PythonBackendAssessment() {
@@ -115,6 +115,12 @@ export function PythonBackendAssessment() {
 
   return <div className="assessment-page">
     <div className="assessment-title-row"><div><span className="ki-section-eyebrow">ZORA ROLE ASSESSMENTS</span><h1>Demonstrate your <span>engineering judgement.</span></h1><p>Start with a Python Backend technical screen built around decisions developers face in production systems.</p></div><span className={eligibility === "qualified" ? "pill pill-green" : "pill pill-amber"}>{eligibilityLabel}</span></div>
+    {eligibility === "rejected" && payload.eligibility?.reviewNotes && <section className="panel assessment-instructions">
+      <span className="ki-section-eyebrow">HUMAN REVIEW FEEDBACK</span>
+      <h3>What the reviewer noted</h3>
+      <p>{payload.eligibility.reviewNotes}</p>
+      <p className="muted">This feedback is from a human reviewer. Use it to prepare before attempting the role assessment again.</p>
+    </section>}
     <section className="assessment-hero-card">
       <div className="assessment-hero-main"><span className="ki-section-eyebrow">ASSESSMENT 01 · PYTHON BACKEND</span><h2>{payload.assessment.title}</h2><p>Scenario questions covering Python correctness, async behaviour, transactions, API reliability, database performance, security, concurrency and testing.</p><div className="assessment-facts"><span>◷ {payload.assessment.durationMinutes} minutes</span><span>▤ {payload.assessment.questionCount} questions</span><span>◈ Human review required</span></div></div>
       <div className="assessment-hero-side"><strong>Evidence over guesswork</strong><p>Your objective score is one part of an evidence-based review, not an automatic hiring decision.</p><span className="pill pill-blue">Version {payload.assessment.version}</span></div>

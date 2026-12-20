@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Task = { id:string; title:string; competency:string; prompt:string; minimumCharacters:number };
 type Attempt = { id:string; startedAt:string; expiresAt:string; status:string };
-type Payload = { assessment:{ slug:string; version:number; title:string; durationMinutes:number; instructions:string[]; tasks:Task[] }; eligibility:{status:string;updatedAt:string}|null; activeAttempt:Attempt|null };
+type Payload = { assessment:{ slug:string; version:number; title:string; durationMinutes:number; instructions:string[]; tasks:Task[] }; eligibility:{status:string;updatedAt:string;reviewNotes?:string|null}|null; activeAttempt:Attempt|null };
 type Answers = Record<string,string>;
 const formatTime=(s:number)=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
 const draftKey=(candidateId:string,slug:string,attemptId:string)=>`zora:role-work-sample:${candidateId}:${slug}:${attemptId}`;
@@ -107,6 +107,12 @@ export function RoleWorkSampleAssessment({candidateId,slug,roleName}:{candidateI
 
   return <div className="assessment-page">
     <div className="assessment-title-row"><div><span className="ki-section-eyebrow">ZORA ROLE ASSESSMENTS</span><h1>Show how you work.</h1><p>Official {roleName} qualification through four realistic work samples.</p></div><span className={status==="rejected"||status==="expired"?"pill pill-amber":"pill pill-blue"}>{status==="rejected"?"Retake available":status==="expired"?"New attempt available":"Human review required"}</span></div>
+    {status === "rejected" && payload.eligibility?.reviewNotes && <section className="panel assessment-instructions">
+      <span className="ki-section-eyebrow">HUMAN REVIEW FEEDBACK</span>
+      <h3>What the reviewer noted</h3>
+      <p>{payload.eligibility.reviewNotes}</p>
+      <p className="muted">This feedback is from a human reviewer. You can use it to prepare before attempting the role assessment again.</p>
+    </section>}
     <section className="assessment-hero-card"><div className="assessment-hero-main"><span className="ki-section-eyebrow">ROLE ASSESSMENT · {roleName.toUpperCase()}</span><h2>{payload.assessment.title}</h2><p>{payload.assessment.tasks.map(task=>task.competency).join(" · ")}.</p><div className="assessment-facts"><span>◷ {payload.assessment.durationMinutes} minutes</span><span>▤ {payload.assessment.tasks.length} work samples</span><span>◈ Human review</span></div></div><div className="assessment-hero-side"><strong>Evidence over guesswork</strong><p>Every response is reviewed against a competency rubric. There is no automated score or AI hiring recommendation.</p><span className="pill pill-blue">Version {payload.assessment.version}</span></div></section>
     <section className="panel assessment-instructions"><h3>Before you begin</h3><ul>{payload.assessment.instructions.map(line=><li key={line}>{line}</li>)}</ul>{error&&<div className="assessment-alert" role="alert">{error}</div>}<button className="button button-primary" disabled={busy} onClick={()=>void start()}>{busy?"Preparing…":`Start ${payload.assessment.durationMinutes}-minute assessment →`}</button></section>
     <p className="assessment-footnote">Your submission is stored securely in Zora for administrator review. Practice never creates a qualification.</p>

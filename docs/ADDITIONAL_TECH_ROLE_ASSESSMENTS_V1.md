@@ -11,3 +11,7 @@ Generic RPCs: get_role_work_sample, start_role_work_sample and submit_role_work_
 These are written work samples, not a hosted IDE or automated coding judge. There is no automatic score, pass/fail or AI hiring recommendation. Draft answers persist in the same browser tab via session storage.
 
 Apply migration 0028 after migrations 0001–0027.
+
+
+## Candidate review feedback
+Candidates can read the human review note for their own role qualification. The note is sourced from the administrator's recorded decision and remains private to the candidate and authorised administrators; it is not included in employer search.

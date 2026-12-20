@@ -21,7 +21,7 @@ export async function GET() {
     if (response) return response;
 
     const [eligibilityResult, attemptResult] = await Promise.all([
-      supabase.from("candidate_role_eligibility").select("status,updated_at")
+      supabase.from("candidate_role_eligibility").select("status,updated_at,review_notes")
         .eq("candidate_id", user!.id).eq("role_family_slug", "full-stack").maybeSingle(),
       supabase.from("assessment_attempts").select("id,started_at,expires_at,status")
         .eq("candidate_id", user!.id).eq("assessment_slug", "full-stack")
@@ -46,6 +46,7 @@ export async function GET() {
       eligibility: eligibilityResult.data ? {
         status: eligibilityResult.data.status,
         updatedAt: eligibilityResult.data.updated_at,
+        reviewNotes: eligibilityResult.data.review_notes,
       } : null,
       activeAttempt: active ? {
         id: active.id,
