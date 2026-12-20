@@ -4,10 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 async function requireCandidate() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return { supabase, response: NextResponse.json({ error: "Please sign in to access assessments." }, { status: 401 }) };
+  if (error || !user) return { supabase, user: null, response: NextResponse.json({ error: "Please sign in to access assessments." }, { status: 401 }) };
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "candidate") return { supabase, response: NextResponse.json({ error: "Candidate access is required." }, { status: 403 }) };
-  return { supabase, response: null };
+  if (profile?.role !== "candidate") return { supabase, user: null, response: NextResponse.json({ error: "Candidate access is required." }, { status: 403 }) };
+  return { supabase, user, response: null };
 }
 
 export async function GET() {
