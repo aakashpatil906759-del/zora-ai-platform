@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ScheduleInterview } from "@/components/employer/schedule-interview";
 import { JobAIInterviewInvite } from "@/components/employer/job-ai-interview-invite";
 import { JobAIInterviewResults } from "@/components/employer/job-ai-interview-results";
+import { filterApplicants } from "@/lib/applicant-filters";
 
 type ApplicationEvent = {
   id: string;
@@ -12,7 +13,7 @@ type ApplicationEvent = {
   actorRole: string;
   createdAt: string;
 };
-type QualificationEvidence = { applicationId: string; role: string; reviewedAt: string; score: number; maxScore: number; competencies: { name: string; earned: number; available: number }[] };
+type QualificationEvidence = { applicationId: string; role: string; reviewedAt: string; score: number | null; maxScore: number | null; competencies: { name: string; earned: number | null; available: number | null }[] };
 
 type Applicant = {
   applicationId: string;
@@ -60,6 +61,9 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [evidence, setEvidence] = useState<QualificationEvidence[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const filtered = filterApplicants(items, query, statusFilter);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -118,9 +122,16 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
       {open && (
         <div className="employer-applicant-list">
           {error && <div className="assessment-alert" role="alert">{error}</div>}
+          {!loading && items.length > 0 && <div className="applicant-filters">
+            <label className="form-field"><span>Find an applicant</span><input value={query} maxLength={100} onChange={e => setQuery(e.target.value)} placeholder="Name, skill or city" /></label>
+            <label className="form-field"><span>Application stage</span><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="">All stages</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <span className="muted">Showing {filtered.length} of {items.length}</span>
+          </div>}
           {loading ? <p className="muted">Loading applications…</p> : items.length === 0
             ? <div className="empty-state">No applications for this job yet.</div>
-            : items.map((applicant) => {
+            : filtered.length === 0 ? <div className="empty-state">No applicants match these filters. <button className="button button-secondary" onClick={() => { setQuery(""); setStatusFilter(""); }}>Clear filters</button></div>
+            : filtered.map((applicant) => {
               const availableStages = nextStages[applicant.status] ?? [];
               const qualification = evidence?.find(item => item.applicationId === applicant.applicationId);
               return (
@@ -143,8 +154,8 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
                   {applicant.skills?.length > 0 && <div className="ai-expert-skills">{applicant.skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
                   <section className="qualification-evidence"><span className="field-caption">Qualification evidence</span>
                     {qualification ? <><strong>{qualification.role} · Human reviewed</strong>
-                      <p className="muted">Reviewed {new Date(qualification.reviewedAt).toLocaleDateString("en-IN")} · Objective result {qualification.score}/{qualification.maxScore}</p>
-                      <div className="ai-expert-skills">{qualification.competencies.map(c => <span key={c.name}>{c.name}: {c.earned}/{c.available}</span>)}</div></> :
+                      <p className="muted">Reviewed {new Date(qualification.reviewedAt).toLocaleDateString("en-IN")} · {qualification.score == null || qualification.maxScore == null ? "Written evidence reviewed" : `Objective result ${qualification.score}/${qualification.maxScore}`}</p>
+                      <div className="ai-expert-skills">{qualification.competencies.map(c => <span key={c.name}>{c.name}: {c.available == null ? "Written evidence" : `${c.earned ?? 0}/${c.available}`}</span>)}</div></> :
                       <p className="muted">{evidence === null ? "Qualification evidence is unavailable. Check the workspace configuration." : "No shared qualification evidence for this role."}</p>}
                   </section>
                   {applicant.coverNote && <p className="candidate-job-description">{applicant.coverNote}</p>}
@@ -212,7 +223,7 @@ export function EmployerApplicantList({ jobId }: { jobId: string }) {
             })}
         </div>
       )}
-      <JobAIInterviewResults jobId={jobId}/>
+      {open && <JobAIInterviewResults jobId={jobId}/>}
     </div>
   );
 }

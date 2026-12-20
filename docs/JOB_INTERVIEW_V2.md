@@ -6,6 +6,8 @@ Employers configure each job's interview length (three to six answers), standard
 
 Completed reports include a qualitative summary, strengths, areas to explore, next steps, observations referencing numbered answers and areas not demonstrated. Reviewers should check the transcript. AI does not assign scores or make hiring decisions. The separate employer scorecard remains human-authored.
 
+Applicant lists can be filtered by stage and profile keywords. Qualification cards distinguish written evidence from objective results. Talent cards explain the exact role qualification and any explicit profile skill or location overlap, without ranking candidates.
+
 The OpenAI Responses API requires server-side `OPENAI_API_KEY` and `OPENAI_MODEL`. Job details and interview answers are sent to the configured provider with `store: false`. Candidate consent is collected before starting. Browser dictation and speech synthesis remain optional and may use browser speech services. Zora does not record audio or provide live video or realtime voice conversation.
 
 ## Notifications
@@ -18,4 +20,4 @@ In-app notifications can be marked read or unread. The notification menu stores 
 
 Apply missing migrations in ascending order. If 0001–0030 are already applied, manually run `supabase/migrations/0031_job_interview_settings.sql` once. This adds a defaulted job setting. No migration was run against a live project during development.
 
-Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Unit tests cover settings, turn completion, evidence references, preferences and explicit match explanations. Live Supabase, OpenAI, email delivery and authenticated browser flows require separate validation.
+Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Unit tests cover settings, turn completion, evidence references, preferences, applicant filters and explicit match explanations. Live Supabase, OpenAI, email delivery and authenticated browser flows require separate validation.
