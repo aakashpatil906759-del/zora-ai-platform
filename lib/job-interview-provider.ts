@@ -1,10 +1,14 @@
-import { parseInterviewTurn, questionKindAt, type InterviewTurn, type InterviewSettings } from "./job-interview-v2";
+import { interviewProviderError, parseInterviewTurn, questionKindAt, type InterviewTurn, type InterviewSettings } from "./job-interview-v2";
 
 export type InterviewMessage = {
   role: "assistant" | "user"; content: string; competency?: string;
   interview_config?: InterviewSettings; question_kind?: string;
 };
 export type InterviewJob = { title: string; role_family: string; description: string; requirements: string[] };
+export class InterviewProviderError extends Error {
+  detail: ReturnType<typeof interviewProviderError>;
+  constructor(detail: ReturnType<typeof interviewProviderError>) { super(detail.message); this.detail = detail; }
+}
 
 function extractText(payload: unknown): string | null {
   if (!payload || typeof payload !== "object" || !Array.isArray((payload as { output?: unknown }).output)) return null;
@@ -45,7 +49,7 @@ export async function askJobInterviewer(job: InterviewJob, transcript: Interview
       max_output_tokens: 1400, text: { format: { type: "json_schema", name: "zora_job_interview_v2", strict: true, schema } },
     }),
   });
-  if (!response.ok) throw new Error("AI_PROVIDER_ERROR");
+  if (!response.ok) throw new InterviewProviderError(interviewProviderError(response.status, await response.json().catch(() => null)));
   const raw = extractText(await response.json());
   if (!raw) throw new Error("AI_INVALID_RESPONSE");
   let parsed: unknown;

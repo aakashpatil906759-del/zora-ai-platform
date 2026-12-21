@@ -45,6 +45,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }, []);
 
   const load = useCallback(async () => {
+    setError("");
     try {
       const response = await fetch("/api/v1/job-ai-interviews", { cache: "no-store" });
       const body = await response.json();
@@ -225,8 +226,8 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }
 
   return <section className="job-interview-workspace">
-    {error && <p className="assessment-alert" role="alert">{error}</p>}
-    {loading ? <p className="muted">Loading interview invitations…</p> : items.length === 0 ?
+    {error && <div className="assessment-alert" role="alert">{error} <button className="button button-secondary" onClick={() => void load()}>Retry</button></div>}
+    {loading ? <p className="muted">Loading interview invitations…</p> : error ? null : items.length === 0 ?
       <div className="empty-state">No AI interview invitations yet. Employers may invite you after shortlisting your application.</div> :
       <div className="invitation-grid">{items.map(item => <article className="panel invitation-card" key={item.id}>
         <div className="evidence-meta"><span className="eyebrow">JOB INTERVIEW</span><span className={"pill " + (item.status === "submitted" ? "pill-green" : item.status === "cancelled" ? "pill-amber" : "pill-blue")}>{item.status.replaceAll("_", " ")}</span></div>

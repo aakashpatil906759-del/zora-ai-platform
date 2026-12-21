@@ -34,6 +34,7 @@ export function EmployerJobsManager() {
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
   const [interviewSettings, setInterviewSettings] = useState<InterviewSettings>(defaultInterviewSettings);
+  const [interviewSettingsAvailable, setInterviewSettingsAvailable] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -42,6 +43,7 @@ export function EmployerJobsManager() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not load jobs.");
       setJobs(body.jobs ?? []);
+      setInterviewSettingsAvailable(body.interviewSettingsAvailable === true);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load jobs."); }
     finally { setLoading(false); }
   }, []);
@@ -66,7 +68,7 @@ export function EmployerJobsManager() {
       const response = await fetch("/api/v1/employer/jobs", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobId: editing?.id, title, roleFamily, employmentType, workplaceType, location,
-          description, requirements: requirements.split("\n"), salaryMin, salaryMax, interviewSettings, publish }),
+          description, requirements: requirements.split("\n"), salaryMin, salaryMax, ...(interviewSettingsAvailable ? { interviewSettings } : {}), publish }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not save job.");
@@ -107,7 +109,7 @@ export function EmployerJobsManager() {
       </div>
       <label className="form-field"><span>Job description * (minimum 80 characters)</span><textarea rows={7} value={description} onChange={e => setDescription(e.target.value)} maxLength={10000} /></label>
       <label className="form-field"><span>Key requirements (one per line)</span><textarea rows={4} value={requirements} onChange={e => setRequirements(e.target.value)} /></label>
-      <fieldset className="interview-settings"><legend>AI interview settings</legend>
+      {interviewSettingsAvailable ? <fieldset className="interview-settings"><legend>AI interview settings</legend>
         <p className="muted">These settings apply when a candidate starts. Existing interviews keep their original settings.</p>
         <div className="employer-job-grid">
           <label className="form-field"><span>Answer turns</span><select value={interviewSettings.length} onChange={e => setInterviewSettings(s => ({ ...s, length: Number(e.target.value) }))}>
@@ -118,7 +120,7 @@ export function EmployerJobsManager() {
         <div className="interview-focus-options">{questionKinds.map(kind => <label key={kind}><input type="checkbox" checked={interviewSettings.focus.includes(kind)}
           disabled={interviewSettings.focus.length === 1 && interviewSettings.focus.includes(kind)} onChange={e => setInterviewSettings(s => ({ ...s,
             focus: e.target.checked ? [...s.focus, kind] : s.focus.filter(x => x !== kind) }))} />{focusLabels[kind]}</label>)}</div>
-      </fieldset>
+      </fieldset> : <p className="muted">Interviews use the six-turn default. Apply migration 0031 to configure job interview settings.</p>}
       <div className="employer-job-actions"><span>{editing ? "Changes apply to this job. Publish to make a draft or closed job visible." : "Publishing makes this job visible to signed-in candidates."}</span>
         <div><button className="button button-secondary" disabled={saving} onClick={() => void save(false)}>{saving ? "Saving…" : editing ? "Save changes" : "Save draft"}</button>
           {editing?.status !== "published" && <button className="button button-primary" disabled={saving} onClick={() => void save(true)}>Publish job</button>}</div></div>

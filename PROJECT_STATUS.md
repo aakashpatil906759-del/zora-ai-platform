@@ -6,9 +6,10 @@
 
 - Added per-job interview length, difficulty and focus settings, captured when a session starts.
 - Reports include answer references and areas not demonstrated. Hiring decisions remain human-controlled.
-- Added notification read/unread controls and saved email preferences. The optional email adapter has no delivery worker yet.
+- Added notification read/unread controls, saved email preferences, and an optional scheduled delivery worker with a persistent local ledger.
 - Candidate overview shows profile completion and recent notifications. Talent cards explain explicit role, skill and location matches.
-- Migration 0031 is required for job settings. Live provider and authenticated browser testing remain outstanding.
+- Added searchable review history for assessment and company decisions, with the latest saved AI evaluation review per attempt.
+- Migration 0031 is required for job settings. Live OpenAI requests returned insufficient credits. Authenticated candidate navigation was checked, while email delivery and admin history require operator configuration.
 
 ## Full Stack assessment and practice
 

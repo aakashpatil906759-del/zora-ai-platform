@@ -1,4 +1,5 @@
 import { DashboardShell } from "@/components/dashboard-shell";
+import Link from "next/link";
 import { AssessmentReviewQueue } from "@/components/admin/assessment-review-queue";
 import { AiExpertReviewQueue } from "@/components/admin/ai-expert-review-queue";
 import { EmployerVerificationQueue } from "@/components/admin/employer-verification-queue";
@@ -18,6 +19,6 @@ export default async function AdminDashboardPage() {
     <div id="verifications"><EmployerVerificationQueue /></div>
     <div id="assessments"><AssessmentReviewQueue /></div>
     <div id="ai-assessments"><AiExpertReviewQueue /></div>
-    <section className="panel" id="audit"><h3>Review records</h3><p className="muted">Company and assessment decisions record reviewer identity and time in their respective audit records. A searchable audit history is not available in this workspace yet.</p></section>
+    <section className="panel" id="audit"><h3>Review records</h3><p className="muted">Search recorded decisions and reviewer notes in the review history.</p><Link className="button button-secondary" href="/admin/review-history">Browse review history</Link></section>
   </DashboardShell>;
 }

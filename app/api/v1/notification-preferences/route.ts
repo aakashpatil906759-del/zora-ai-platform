@@ -18,7 +18,7 @@ export async function PATCH(request: Request) {
     if (error || !user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
     const preferences = parseEmailPreferences(await request.json());
     if (!preferences) return NextResponse.json({ error: "Choose a value for each email category." }, { status: 400 });
-    const { error: updateError } = await supabase.auth.updateUser({ data: { zora_email_preferences: preferences } });
+    const { error: updateError } = await supabase.auth.updateUser({ data: { zora_email_preferences: preferences, zora_email_preferences_updated_at: new Date().toISOString() } });
     if (updateError) return NextResponse.json({ error: "Could not save preferences." }, { status: 503 });
     return NextResponse.json({ preferences });
   } catch { return NextResponse.json({ error: "Could not save preferences." }, { status: 500 }); }

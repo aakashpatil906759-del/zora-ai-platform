@@ -31,7 +31,7 @@ const navByRole: Record<UserRole, { label: string; href: string; icon: string }[
     { label: "Overview", href: "/admin/dashboard", icon: "⌂" },
     { label: "Verifications", href: "/admin/dashboard#verifications", icon: "✓" },
     { label: "Assessments", href: "/admin/dashboard#assessments", icon: "▤" },
-    { label: "Review records", href: "/admin/dashboard#audit", icon: "◷" },
+    { label: "Review history", href: "/admin/review-history", icon: "◷" },
   ],
 };
 

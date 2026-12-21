@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { askJobInterviewer, type InterviewMessage, type InterviewJob } from "@/lib/job-interview-provider";
-import { defaultInterviewSettings, parseInterviewSettings, questionKindAt, settingsFromTranscript } from "@/lib/job-interview-v2";
+import { askJobInterviewer, InterviewProviderError, type InterviewMessage, type InterviewJob } from "@/lib/job-interview-provider";
+import { defaultInterviewSettings, missingInterviewSettingsColumn, parseInterviewSettings, questionKindAt, settingsFromTranscript } from "@/lib/job-interview-v2";
 
 type Message = InterviewMessage;
 
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   try {
     const {supabase,user,role,response}=await context(); if(response)return response;
     const url=new URL(request.url), applicationId=url.searchParams.get("applicationId"), jobId=url.searchParams.get("jobId");
-    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,employer_review,employer_reviewed_at,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements,interview_settings,employer_company_name)");
+    let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,employer_review,employer_reviewed_at,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements,employer_company_name)");
     if(role==="candidate") query=query.eq("candidate_id",user!.id);
     else {
       const {data:employer}=await supabase.from("employer_profiles").select("verification_status").eq("user_id",user!.id).maybeSingle();
@@ -28,15 +28,18 @@ export async function GET(request: Request) {
     if(jobId) query=query.eq("job_id",jobId);
     const {data,error}=await query.order("created_at",{ascending:false}).limit(100);
     if(error)throw error;
+    const jobIds=[...new Set((data??[]).filter(item=>item.status==="invited").map(item=>item.job_id))];
+    const jobSettings=jobIds.length ? await supabase.from("jobs").select("id,interview_settings").in("id",jobIds) : {data:[],error:null};
+    if(jobSettings.error&&!missingInterviewSettingsColumn(jobSettings.error))throw jobSettings.error;
+    const settingsByJob=new Map((jobSettings.data??[]).map(item=>[item.id,item.interview_settings]));
     const visible=(data??[]).map(item=>{
-      const job=Array.isArray(item.jobs)?item.jobs[0]:item.jobs;
       const transcript=Array.isArray(item.transcript)?item.transcript:[];
-      const settings=item.status==="invited" ? parseInterviewSettings(job?.interview_settings)??defaultInterviewSettings : settingsFromTranscript(transcript)??defaultInterviewSettings;
+      const settings=item.status==="invited" ? parseInterviewSettings(settingsByJob.get(item.job_id))??defaultInterviewSettings : settingsFromTranscript(transcript)??defaultInterviewSettings;
       const result={...item,interview_settings:settings};
       return role==="employer"&&item.status!=="submitted"?{...result,transcript:[],ai_report:null,employer_review:null}:role==="candidate"?{...result,employer_review:null}:result;
     });
     return NextResponse.json({interviews:visible},{headers:{"Cache-Control":"no-store"}});
-  } catch(error) { console.error("Job AI interviews GET",error); return NextResponse.json({error:"Could not load AI interviews. Apply migration 0019."},{status:503}); }
+  } catch { return NextResponse.json({error:"Interview data is temporarily unavailable. Contact the workspace administrator if this continues."},{status:503}); }
 }
 
 export async function POST(request: Request) {
@@ -69,13 +72,15 @@ export async function POST(request: Request) {
     }
     if(role!=="candidate")return NextResponse.json({error:"Candidate access required."},{status:403});
     if(typeof body.interviewId!=="string" || (body.action!=="start"&&body.action!=="answer"))return NextResponse.json({error:"Invalid interview request."},{status:400});
-    const {data:session,error:loadError}=await supabase.from("job_ai_interviews").select("id,status,transcript,answer_count,jobs(title,role_family,description,requirements,interview_settings)").eq("id",body.interviewId).eq("candidate_id",user!.id).maybeSingle();
+    const {data:session,error:loadError}=await supabase.from("job_ai_interviews").select("id,job_id,status,transcript,answer_count,jobs(title,role_family,description,requirements)").eq("id",body.interviewId).eq("candidate_id",user!.id).maybeSingle();
     if(loadError||!session)return NextResponse.json({error:"Interview not found."},{status:404});
-    const job=(Array.isArray(session.jobs)?session.jobs[0]:session.jobs) as (InterviewJob & {interview_settings?:unknown})|null;
+    const job=(Array.isArray(session.jobs)?session.jobs[0]:session.jobs) as InterviewJob|null;
     if(!job)return NextResponse.json({error:"Job details are unavailable."},{status:404});
     let transcript=(Array.isArray(session.transcript)?session.transcript:[]) as Message[];
     let answerCount=Number(session.answer_count)||0;
-    const settings=body.action==="start" ? parseInterviewSettings(job.interview_settings)??defaultInterviewSettings : settingsFromTranscript(transcript)??defaultInterviewSettings;
+    const jobSettings=body.action==="start" ? await supabase.from("jobs").select("interview_settings").eq("id",session.job_id).maybeSingle() : {data:null,error:null};
+    if(jobSettings.error&&!missingInterviewSettingsColumn(jobSettings.error))throw jobSettings.error;
+    const settings=body.action==="start" ? parseInterviewSettings(jobSettings.data?.interview_settings)??defaultInterviewSettings : settingsFromTranscript(transcript)??defaultInterviewSettings;
     if(body.action==="start") {
       if(body.consentAcknowledged!==true)return NextResponse.json({error:"Please acknowledge the AI interview data-use notice."},{status:400});
       if(session.status!=="invited" && !(session.status==="in_progress"&&transcript.length===0))return NextResponse.json({error:"This interview has already started."},{status:409});
@@ -100,7 +105,7 @@ export async function POST(request: Request) {
   } catch(error) {
     if(error instanceof Error&&error.message==="AI_NOT_CONFIGURED")return NextResponse.json({error:"AI interviewer is not configured. Add OPENAI_API_KEY and OPENAI_MODEL to the server environment."},{status:503});
     if(error instanceof Error&&error.name==="TimeoutError")return NextResponse.json({error:"The AI interviewer timed out. Please retry."},{status:504});
-    if(error instanceof Error&&error.message==="AI_PROVIDER_ERROR")return NextResponse.json({error:"The AI provider could not complete this turn. Please retry or contact support."},{status:502});
+    if(error instanceof InterviewProviderError)return NextResponse.json({error:error.detail.message,category:error.detail.category},{status:error.detail.status});
     if(error instanceof Error&&error.message==="AI_INVALID_RESPONSE")return NextResponse.json({error:"The interviewer returned an incomplete response. Please retry."},{status:502});
     console.error("Job AI interview POST",error instanceof Error?error.message:"Unknown error");
     return NextResponse.json({error:"Could not process the AI interview turn."},{status:502});

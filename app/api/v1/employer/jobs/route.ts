@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { parseInterviewSettings } from "@/lib/job-interview-v2";
+import { missingInterviewSettingsColumn, parseInterviewSettings } from "@/lib/job-interview-v2";
 
 async function employerContext() {
   const supabase = await createClient();
@@ -18,10 +18,13 @@ export async function GET() {
     const { supabase, user, response } = await employerContext();
     if (response) return response;
     const { data, error } = await supabase.from("jobs")
-      .select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,status,published_at,created_at,interview_settings")
+      .select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,status,published_at,created_at")
       .eq("employer_id", user!.id).order("created_at", { ascending: false });
     if (error) throw error;
-    return NextResponse.json({ jobs: data ?? [] });
+    const settings = await supabase.from("jobs").select("id,interview_settings").eq("employer_id", user!.id);
+    if (settings.error && !missingInterviewSettingsColumn(settings.error)) throw settings.error;
+    const byId = new Map((settings.data ?? []).map(row => [row.id, row.interview_settings]));
+    return NextResponse.json({ jobs: (data ?? []).map(job => ({ ...job, interview_settings: byId.get(job.id) })), interviewSettingsAvailable: !settings.error });
   } catch { return NextResponse.json({ error: "Could not load jobs. Check the database configuration." }, { status: 503 }); }
 }
 
@@ -65,7 +68,10 @@ export async function POST(request: Request) {
     }).select("id,title,status").single();
     if (error) throw error;
     return NextResponse.json({ job: data }, { status: 201 });
-  } catch { return NextResponse.json({ error: "Could not save the job. Check the details and database configuration." }, { status: 500 }); }
+  } catch (error) {
+    if (error && typeof error === "object" && missingInterviewSettingsColumn(error)) return NextResponse.json({ error: "Apply migration 0031 to save interview settings." }, { status: 503 });
+    return NextResponse.json({ error: "Could not save the job. Check the details and database configuration." }, { status: 500 });
+  }
 }
 
 export async function PATCH(request: Request) {
