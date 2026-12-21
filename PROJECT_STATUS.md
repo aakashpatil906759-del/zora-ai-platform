@@ -2,6 +2,15 @@
 
 **Current milestone:** Job interview V2 and workspace improvements. See `docs/JOB_INTERVIEW_V2.md` for setup and validation scope.
 
+## Reliability follow-up
+
+- Checked the definitions in migrations 0024–0031 against the workspace query contracts. Added offline checks for the named routines, notification columns, event types and job settings column. These checks do not establish the state of a deployed database.
+- Notifications now distinguish a missing `user_notifications` table from other database failures. Migration 0027 creates the table, 0029 and 0030 extend its event types, and 0031 adds `jobs.interview_settings`. Apply only missing migrations in ascending order manually.
+- Interview provider errors now use the same recognized quota, model, configuration, request and rate-limit categories as resume review. Server diagnostics contain only the status and recognized identifiers.
+- Fixed introduction event categorization for email preferences. Added tests for dry-run option parsing, retry limits and delivery review decisions.
+- Typecheck, lint, 26 unit tests and the production build passed locally with placeholder build configuration. No migrations were applied and no live provider calls or emails were made in this follow-up.
+- The previously observed interview database permission error remains unresolved. Security review and authorization testing were not performed. Live migration state, interview execution, email delivery and admin history still need verification in the configured environment.
+
 ## Job interview and workspace update
 
 - Added per-job interview length, difficulty and focus settings, captured when a session starts.

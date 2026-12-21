@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { missingSchemaObject } from "@/lib/database-schema-errors";
+
+function notificationSchemaUnavailable() {
+  return NextResponse.json({ error: "Notifications require migration 0027. Ask the workspace administrator to apply missing migrations." }, { status: 503 });
+}
 
 async function authenticatedUser() {
   const supabase = await createClient();
@@ -26,16 +31,15 @@ export async function GET() {
     ]);
 
     if (notifications.error || unread.error) {
-      console.error("Notifications GET:", notifications.error?.message ?? unread.error?.message);
-      return NextResponse.json({ error: "Notifications are not configured yet. Apply migration 0027." }, { status: 503 });
+      if ([notifications.error, unread.error].some(error => missingSchemaObject(error, "user_notifications"))) return notificationSchemaUnavailable();
+      return NextResponse.json({ error: "Could not load notifications. Please retry later." }, { status: 503 });
     }
 
     return NextResponse.json({
       notifications: notifications.data ?? [],
       unreadCount: unread.count ?? 0,
     });
-  } catch (error) {
-    console.error("Notifications GET error:", error);
+  } catch {
     return NextResponse.json({ error: "Could not load notifications." }, { status: 500 });
   }
 }
@@ -58,6 +62,7 @@ export async function PATCH(request: Request) {
         .update({ read_at: readAt })
         .eq("recipient_id", user.id)
         .is("read_at", null);
+      if (missingSchemaObject(error, "user_notifications")) return notificationSchemaUnavailable();
       if (error) throw error;
       return NextResponse.json({ success: true, unreadCount: 0 });
     }
@@ -74,11 +79,11 @@ export async function PATCH(request: Request) {
       .select("id")
       .maybeSingle();
 
+    if (missingSchemaObject(error, "user_notifications")) return notificationSchemaUnavailable();
     if (error) throw error;
     if (!data) return NextResponse.json({ error: "Notification not found." }, { status: 404 });
     return NextResponse.json({ success: true, id: data.id });
-  } catch (error) {
-    console.error("Notifications PATCH error:", error);
+  } catch {
     return NextResponse.json({ error: "Could not update notification." }, { status: 500 });
   }
 }

@@ -49,7 +49,11 @@ export async function askJobInterviewer(job: InterviewJob, transcript: Interview
       max_output_tokens: 1400, text: { format: { type: "json_schema", name: "zora_job_interview_v2", strict: true, schema } },
     }),
   });
-  if (!response.ok) throw new InterviewProviderError(interviewProviderError(response.status, await response.json().catch(() => null)));
+  if (!response.ok) {
+    const detail = interviewProviderError(response.status, await response.json().catch(() => null));
+    console.error("OpenAI interview request failed", { category: detail.category, ...detail.diagnostic });
+    throw new InterviewProviderError(detail);
+  }
   const raw = extractText(await response.json());
   if (!raw) throw new Error("AI_INVALID_RESPONSE");
   let parsed: unknown;

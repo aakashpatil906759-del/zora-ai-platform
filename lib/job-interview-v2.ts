@@ -1,3 +1,6 @@
+import { describeResumeProviderError } from "./ai-resume-review-provider.ts";
+import { missingSchemaObject } from "./database-schema-errors.ts";
+
 export const questionKinds = ["technical", "behavioural", "problem_solving"] as const;
 export type QuestionKind = typeof questionKinds[number];
 export type InterviewSettings = { version: 2; length: number; difficulty: "standard" | "advanced"; focus: QuestionKind[] };
@@ -17,7 +20,7 @@ export const defaultInterviewSettings: InterviewSettings = {
 };
 
 export function missingInterviewSettingsColumn(error: { code?: string; message?: string } | null | undefined): boolean {
-  return Boolean(error && (error.code === "42703" || error.code === "PGRST204") && error.message?.includes("interview_settings"));
+  return missingSchemaObject(error, "interview_settings");
 }
 
 export function parseInterviewSettings(value: unknown): InterviewSettings | null {
@@ -57,14 +60,15 @@ export function parseInterviewTurn(value: unknown, answerCount: number, settings
   return v as InterviewTurn;
 }
 
-export function interviewProviderError(status: number, payload: unknown): { category: string; message: string; status: number } {
-  const error = payload && typeof payload === "object" ? (payload as { error?: { code?: unknown; type?: unknown } }).error : null;
-  const code = error?.code, type = error?.type;
-  if (code === "credit_balance_exhausted" || code === "insufficient_quota" || type === "insufficient_quota")
-    return { category: "quota", message: "The AI provider has insufficient credits. Contact the workspace administrator.", status: 503 };
-  if (status === 401 || code === "invalid_api_key") return { category: "configuration", message: "The AI provider configuration needs attention. Contact the workspace administrator.", status: 503 };
-  if (code === "model_not_found" || status === 404) return { category: "model", message: "The configured AI model is unavailable. Contact the workspace administrator.", status: 503 };
-  if (status === 429) return { category: "rate_limit", message: "The AI provider is busy. Please try again later.", status: 429 };
-  if (status === 400) return { category: "request", message: "The AI provider could not process this interview request. Contact support if it continues.", status: 502 };
-  return { category: "provider", message: "The AI provider could not complete this turn. Please retry later.", status: 502 };
+export function interviewProviderError(status: number, payload: unknown) {
+  const diagnostic = describeResumeProviderError(status, payload);
+  const outcomes = {
+    quota_exceeded: { category: "quota", message: "The AI provider has insufficient credits. Contact the workspace administrator.", status: 503 },
+    invalid_api_key: { category: "configuration", message: "The AI provider configuration needs attention. Contact the workspace administrator.", status: 503 },
+    model_unavailable: { category: "model", message: "The configured AI model is unavailable. Contact the workspace administrator.", status: 503 },
+    rate_limited: { category: "rate_limit", message: "The AI provider is busy. Please try again later.", status: 429 },
+    invalid_request: { category: "request", message: "The AI provider could not process this interview request. Contact support if it continues.", status: 502 },
+    provider_error: { category: "provider", message: "The AI provider could not complete this turn. Please retry later.", status: 502 },
+  };
+  return { ...outcomes[diagnostic.category], diagnostic: { status: diagnostic.status, code: diagnostic.code, type: diagnostic.type } };
 }

@@ -3,15 +3,11 @@ import { dirname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
-import { mayEmailNotification, retryDelayMs } from "../lib/notification-delivery.ts";
+import { mayEmailNotification, retryDelayMs, parseDeliveryOptions, requiresDeliveryReview, canRetryDelivery } from "../lib/notification-delivery.ts";
 import { createNotificationEmailProvider, EmailProviderError } from "../lib/notification-email.ts";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-const args = process.argv.slice(2);
-const send = args.includes("--send");
-const sinceIndex = args.indexOf("--since");
-const since = sinceIndex < 0 ? null : args[sinceIndex + 1];
-if (since && !Number.isFinite(Date.parse(since))) throw new Error("--since requires an ISO timestamp.");
+const { send, since } = parseDeliveryOptions(process.argv.slice(2));
 if (!process.env.ZORA_DATABASE_URL) throw new Error("Set ZORA_DATABASE_URL before running the worker.");
 const provider = createNotificationEmailProvider();
 if (send && (!provider || !process.env.ZORA_DELIVERY_LEDGER || !process.env.NEXT_PUBLIC_SITE_URL)) {
@@ -79,14 +75,14 @@ try {
         if (!row) { finish("skipped", "not_eligible"); counts.skipped++; continue; }
         const message = { to: row.email, subject: "Your Zora workspace has an update", text: `You have a new Zora update. Open your workspace to view it: ${workspaceUrl}` };
         const hash = createHash("sha256").update(JSON.stringify([process.env.ZORA_NOTIFICATION_FROM, message])).digest("hex");
-        if ((claim.payload_hash && claim.payload_hash !== hash) || time - claim.first_at > 20 * 3600000 || claim.attempts > 8) {
+        if (requiresDeliveryReview({ previousHash: claim.payload_hash, currentHash: hash, firstAt: claim.first_at, now: time, attempts: claim.attempts })) {
           finish("review", "retry_window_or_payload_changed"); counts.review++; continue;
         }
         ledger.prepare("update deliveries set payload_hash=? where id=?").run(hash, id);
         const result = await provider.send(message, `zora-notification/${id}`);
         finish("sent", null, result.providerMessageId); counts.sent++;
       } catch (error) {
-        const retryable = !(error instanceof EmailProviderError) || error.status === 408 || error.status === 429 || error.status >= 500;
+        const retryable = canRetryDelivery(error instanceof EmailProviderError ? error.status : null);
         if (!retryable || claim.attempts >= 8 || time - claim.first_at > 20 * 3600000) {
           finish("review", "delivery_failed"); counts.review++;
         } else {
