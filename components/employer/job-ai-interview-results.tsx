@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { JobInterviewEvidence, type InterviewMessage } from "@/components/interview/job-interview-evidence";
+import { InterviewReportEvidence } from "@/components/interview/interview-report-evidence";
+import type { InterviewReport, InterviewSettings } from "@/lib/job-interview-v2";
 
-type Report = { summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[] };
+type Report = InterviewReport;
 type Scores = { technical_reasoning: number; practical_execution: number; tradeoff_judgment: number };
 type HumanReview = { notes: string; scores: Scores };
 type Result = {
   id: string; status: string; answer_count: number; ai_report: Report | null;
   employer_review: HumanReview | null; employer_reviewed_at: string | null;
   transcript: InterviewMessage[]; submitted_at: string | null; jobs: { title: string } | null;
+  interview_settings?: InterviewSettings;
 };
 const scoreFields = [
   ["technical_reasoning", "Technical reasoning"],
@@ -72,7 +75,7 @@ export function JobAIInterviewResults({ jobId }: { jobId: string }) {
         const complete = scoreFields.every(([key]) => Boolean(current[key]));
         return <article className="job-ai-result-card" key={item.id}>
           <div className="evidence-meta"><div><strong>{item.jobs?.title ?? "Job interview"}</strong>
-            <p className="muted">{item.answer_count}/6 answers · {item.submitted_at ? new Date(item.submitted_at).toLocaleDateString("en-IN") : "Not submitted"}</p></div>
+            <p className="muted">{item.answer_count}/{item.interview_settings?.length ?? 6} answers · {item.submitted_at ? new Date(item.submitted_at).toLocaleDateString("en-IN") : "Not submitted"}</p></div>
             <span className="pill pill-blue">{item.status.replaceAll("_", " ")}</span></div>
           {item.status === "submitted" && <button className="button button-secondary" onClick={() => setExpanded(expanded === item.id ? null : item.id)}>{expanded === item.id ? "Hide review" : "Review evidence"}</button>}
           {(item.status === "invited" || item.status === "in_progress") && <button className="button button-secondary" disabled={saving === item.id}
@@ -83,6 +86,7 @@ export function JobAIInterviewResults({ jobId }: { jobId: string }) {
               <div className="feedback-columns"><div><h5>Strengths</h5><ul>{(item.ai_report?.strengths ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div>
                 <div><h5>Areas to explore</h5><ul>{(item.ai_report?.improvement_areas ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div></div>
               <h5>Suggested follow-up</h5><ul>{(item.ai_report?.next_steps ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul>
+              <InterviewReportEvidence report={item.ai_report} />
               <p className="privacy-note">AI observations support review. A human makes the hiring decision.</p>
             </section>
             <section className="panel evidence-panel"><h5>Question and answer evidence</h5><JobInterviewEvidence transcript={item.transcript} /></section>

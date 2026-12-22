@@ -10,15 +10,24 @@ async function getContext() {
   return { supabase, user, role: profile.role as "candidate" | "employer", response: null };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { supabase, user, role, response } = await getContext();
     if (response) return response;
     const column = role === "candidate" ? "candidate_id" : "employer_id";
-    const { data, error } = await supabase.from("job_interviews")
+    const params = new URL(request.url).searchParams;
+    const applicationId = params.get("applicationId");
+    let query = supabase.from("job_interviews")
       .select("id,application_id,job_id,starts_at,duration_minutes,timezone,meeting_url,message,response_note,status,created_at,jobs(title,role_family,location)")
-      .eq(column === "candidate_id" ? "candidate_id" : "employer_id", user!.id)
+      .eq(column, user!.id)
       .order("starts_at", { ascending: true }).limit(100);
+    if (applicationId) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+        return NextResponse.json({ error: "Invalid application." }, { status: 400 });
+      }
+      query = query.eq("application_id", applicationId);
+    }
+    const { data, error } = await query;
     if (error) throw error;
     return NextResponse.json({ interviews: data ?? [] });
   } catch (error) {
@@ -76,8 +85,41 @@ export async function PATCH(request: Request) {
     if (role === "candidate" && (body.status !== "accepted" && body.status !== "declined")) {
       return NextResponse.json({ error: "Choose accept or decline." }, { status: 400 });
     }
+    if (role === "employer" && body.status === "reschedule") {
+      const { startsAt, durationMinutes, timezone, meetingUrl, message } = body as {
+        startsAt?: unknown; durationMinutes?: unknown; timezone?: unknown; meetingUrl?: unknown; message?: unknown;
+      };
+      if (typeof startsAt !== "string" || !Number.isFinite(new Date(startsAt).getTime()) ||
+          ![15,30,45,60,90].includes(Number(durationMinutes)) ||
+          typeof timezone !== "string" || timezone.length < 3 || timezone.length > 80 ||
+          typeof meetingUrl !== "string" || meetingUrl.length > 2000 ||
+          (typeof message !== "string" || message.length > 2000)) {
+        return NextResponse.json({ error: "Provide a valid new date, duration, timezone and interview details." }, { status: 400 });
+      }
+      if (new Date(startsAt).getTime() < Date.now() + 5 * 60 * 1000) {
+        return NextResponse.json({ error: "Choose a new interview time at least five minutes in the future." }, { status: 400 });
+      }
+      const { data, error } = await supabase.rpc("employer_reschedule_interview", {
+        p_interview_id: body.interviewId,
+        p_starts_at: new Date(startsAt).toISOString(),
+        p_duration_minutes: Number(durationMinutes),
+        p_timezone: timezone,
+        p_meeting_url: meetingUrl.trim(),
+        p_message: message.trim(),
+      });
+      if (error) {
+        const lower = error.message.toLowerCase();
+        if (lower.includes("verification")) return NextResponse.json({ error: "Company verification is required." }, { status: 403 });
+        if (lower.includes("not found")) return NextResponse.json({ error: "Interview not found." }, { status: 404 });
+        if (lower.includes("rescheduled")) return NextResponse.json({ error: "This interview can no longer be rescheduled." }, { status: 409 });
+        if (lower.includes("function") || lower.includes("schema cache")) return NextResponse.json({ error: "Apply migration 0030 to enable interview rescheduling." }, { status: 503 });
+        console.error("Interview reschedule:", error.message);
+        return NextResponse.json({ error: "Could not reschedule interview." }, { status: 400 });
+      }
+      return NextResponse.json({ interview: data });
+    }
     if (role === "employer" && body.status !== "cancelled") {
-      return NextResponse.json({ error: "Employers can only cancel a pending interview." }, { status: 400 });
+      return NextResponse.json({ error: "Employers can cancel or reschedule an interview." }, { status: 400 });
     }
     if (typeof body.responseNote === "string" && body.responseNote.length > 1000) return NextResponse.json({ error: "Response note is too long." }, { status: 400 });
     const update: Record<string, unknown> = { status: body.status, updated_at: new Date().toISOString() };

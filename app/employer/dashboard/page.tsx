@@ -37,7 +37,7 @@ export default async function EmployerDashboardPage() {
       {status === "verified" ? <EmployerJobsManager /> : <><h3>Job publishing</h3><div className="empty-state">Your company must be approved by a Zora administrator before you can create or publish jobs.</div></>}
     </section>
     <section className="panel" id="talent">
-      {status === "verified" ? <><EmployerTalentDiscovery /><div style={{ borderTop: "1px solid var(--line)", paddingTop: 18, marginTop: 18 }}><EmployerAIExpertDiscovery /></div></> : <><h3>Find qualified talent</h3><div className="empty-state">Company verification is required before searching the candidate directory.</div></>}
+      {status === "verified" ? <><EmployerTalentDiscovery /><details className="legacy-track-discovery"><summary>AI Training &amp; Evaluation Specialist · role track</summary><EmployerAIExpertDiscovery /></details></> : <><h3>Find qualified talent</h3><div className="empty-state">Company verification is required before searching the candidate directory.</div></>}
     </section>
     <p className="muted">Open a job to review applications, schedule interviews and update hiring stages. <Link href="/employer/dashboard#jobs" className="text-link">Job workspace ↑</Link></p>
   </DashboardShell>;

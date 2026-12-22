@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     if (!jobId) {
       const { data, error } = await supabase
         .from("jobs")
-        .select("id,title,role_family,location,published_at")
+        .select("id,title,role_family,location,requirements,published_at")
         .eq("employer_id", user.id)
         .eq("status", "published")
         .order("published_at", { ascending: false });
@@ -78,7 +78,42 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Could not search qualified candidates." }, { status: 500 });
     }
 
-    return NextResponse.json(data ?? { candidates: [], count: 0 });
+    const result = (data ?? { candidates: [], count: 0 }) as {
+      candidates?: Array<Record<string, unknown>>;
+      [key: string]: unknown;
+    };
+    const { data: introductions, error: introductionError } = await supabase.rpc(
+      "employer_list_candidate_introductions",
+      { p_job_id: jobId }
+    );
+    if (introductionError) {
+      const message = introductionError.message.toLowerCase();
+      if (message.includes("employer_list_candidate_introductions") || message.includes("schema cache") || message.includes("function")) {
+        return NextResponse.json({
+          error: "Candidate introductions are not configured yet. Apply migration 0029 and retry.",
+        }, { status: 503 });
+      }
+      console.error("Employer introduction statuses:", introductionError.message);
+      return NextResponse.json({ error: "Could not load introduction request statuses." }, { status: 500 });
+    }
+
+    const requestRows = (introductions as { requests?: Array<{
+      requestId: string;
+      candidateId: string;
+      status: "pending" | "accepted" | "declined" | "revoked";
+      contactEmail: string | null;
+    }> } | null)?.requests ?? [];
+    const requestByCandidate = new Map(requestRows.map(item => [item.candidateId, item]));
+    const candidates = (result.candidates ?? []).map(candidate => {
+      const request = requestByCandidate.get(String(candidate.candidateId));
+      return {
+        ...candidate,
+        contactRequestId: request?.requestId ?? null,
+        contactRequestStatus: request?.status ?? null,
+        contactEmail: request?.status === "accepted" ? request.contactEmail : null,
+      };
+    });
+    return NextResponse.json({ ...result, candidates });
   } catch (error) {
     console.error("Qualified talent discovery GET:", error);
     return NextResponse.json({ error: "Could not load qualified talent." }, { status: 500 });

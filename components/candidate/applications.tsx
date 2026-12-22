@@ -13,7 +13,7 @@ type Application = {
   id: string;
   status: string;
   created_at: string;
-  jobs: { id: string; title: string; role_family: string; location: string; workplace_type: string; employment_type: string } | null;
+  jobs: { id: string; title: string; role_family: string; location: string; workplace_type: string; employment_type: string; status?: string } | null;
   events: ApplicationEvent[];
 };
 const labels: Record<string, string> = {
@@ -30,6 +30,7 @@ export function CandidateApplications() {
   const [items, setItems] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +52,27 @@ export function CandidateApplications() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  async function act(application: Application, action: "withdraw" | "reapply") {
+    const verb = action === "withdraw" ? "withdraw" : "apply again";
+    if (!window.confirm(`Are you sure you want to ${verb} for ${application.jobs?.title ?? "this job"}?`)) return;
+    setBusyId(application.id);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/candidate/applications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationId: application.id, action }),
+      });
+      const body = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(body.error || `Could not ${verb}.`);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : `Could not ${verb}.`);
+    } finally {
+      setBusyId("");
+    }
+  }
+
   return (
     <section>
       {error && <div className="assessment-alert" role="alert">{error}</div>}
@@ -65,7 +87,7 @@ export function CandidateApplications() {
                   <p>{application.jobs?.role_family} · {application.jobs?.location}</p>
                 </div>
                 <span className={"pill " + (application.status === "hired" || application.status === "shortlisted"
-                  ? "pill-green" : application.status === "rejected" ? "pill-amber" : "pill-blue")}>
+                  ? "pill-green" : application.status === "rejected" || application.status === "withdrawn" ? "pill-amber" : "pill-blue")}>
                   {statusLabel(application.status)}
                 </span>
               </div>
@@ -87,6 +109,22 @@ export function CandidateApplications() {
                       </li>
                     ))}
                   </ol>
+                </div>
+              )}
+              {(application.status === "applied" || application.status === "shortlisted" || application.status === "interview") && (
+                <div className="suggestion-actions">
+                  <button className="button button-secondary" disabled={busyId === application.id}
+                    onClick={() => void act(application, "withdraw")}>
+                    {busyId === application.id ? "Updating…" : "Withdraw application"}
+                  </button>
+                </div>
+              )}
+              {application.status === "withdrawn" && (
+                <div className="suggestion-actions">
+                  <button className="button button-primary" disabled={busyId === application.id || application.jobs?.status === "closed"}
+                    onClick={() => void act(application, "reapply")}>
+                    {busyId === application.id ? "Updating…" : application.jobs?.status === "closed" ? "Job closed" : "Apply again"}
+                  </button>
                 </div>
               )}
             </article>

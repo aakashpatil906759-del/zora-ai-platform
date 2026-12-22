@@ -2,21 +2,7 @@
 
 Zora is an AI-first talent intelligence and hiring platform for the Indian technology market. The first release focuses on secure candidate/employer onboarding, candidate profiles, private resume storage, AI-assisted profile suggestions, and AI interview practice. AI suggestions are not verified skills; practice interviews are not hiring qualification decisions.
 
-## Restore the application source
-
-The source archive is stored as small Base64 transport parts in `.zora-upload/parts`. Restore it after cloning:
-
-**Windows PowerShell**
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\restore-source.ps1
-```
-
-**macOS / Linux**
-```bash
-bash scripts/restore-source.sh
-```
-
-The script reconstructs and extracts the application files into the repository root.
+The application source is included in this repository.
 
 ## Run locally
 
@@ -42,9 +28,11 @@ npm test
 npm run build
 ```
 
+The [interview and notification update](docs/JOB_INTERVIEW_V2.md) describes the new job settings, migration and email delivery limits.
+
 The [Full Stack practice workspace](docs/FULL_STACK_PRACTICE_V1.md) provides timed work samples and self-review. It does not create a qualification or submit work for administrator review.
 
-GitHub Actions runs these checks after restoring the source archive.
+GitHub Actions runs these checks on pull requests.
 
 ## Security
 

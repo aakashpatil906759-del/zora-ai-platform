@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { JobInterviewEvidence, questionText, type InterviewMessage } from "@/components/interview/job-interview-evidence";
+import { InterviewReportEvidence } from "@/components/interview/interview-report-evidence";
+import { defaultInterviewSettings, type InterviewSettings, type InterviewReport, type EvidenceObservation } from "@/lib/job-interview-v2";
 
-type Report = { summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[] };
+type Report = InterviewReport;
 type Interview = {
   id: string; status: string; answer_count: number; transcript: InterviewMessage[];
   ai_report: Report | null; created_at: string; submitted_at: string | null;
+  interview_settings?: InterviewSettings;
   jobs: { title: string; role_family: string; employer_company_name: string | null } | null;
 };
-type Turn = { session_complete: boolean; feedback_summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[] };
+type Turn = { session_complete: boolean; feedback_summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[]; evidence: EvidenceObservation[]; unanswered_areas: string[] };
 type Recognition = {
   lang: string; interimResults: boolean; maxAlternatives: number;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
@@ -42,6 +45,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }, []);
 
   const load = useCallback(async () => {
+    setError("");
     try {
       const response = await fetch("/api/v1/job-ai-interviews", { cache: "no-store" });
       const body = await response.json();
@@ -77,14 +81,14 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not update the interview.");
-    return result as { transcript: InterviewMessage[]; answerCount: number; turn: Turn };
+    return result as { transcript: InterviewMessage[]; answerCount: number; turn: Turn; settings: InterviewSettings };
   }
 
   async function start(item: Interview) {
     setBusy(true); setError("");
     try {
       const result = await post({ action: "start", interviewId: item.id, consentAcknowledged: consent });
-      setActive({ ...item, status: "in_progress", transcript: result.transcript, answer_count: result.answerCount });
+      setActive({ ...item, status: "in_progress", transcript: result.transcript, answer_count: result.answerCount, interview_settings: result.settings });
       setAnswer(""); setConsent(false); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not start the interview."); }
     finally { setBusy(false); }
@@ -98,6 +102,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }
 
   const question = active?.transcript.filter(m => m.role === "assistant").at(-1);
+  const settings = active?.interview_settings ?? defaultInterviewSettings;
   function readQuestion() {
     if (!question || !readAvailable) return;
     stopVoice();
@@ -135,6 +140,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       const report = result.turn.session_complete ? {
         summary: result.turn.feedback_summary, strengths: result.turn.strengths,
         improvement_areas: result.turn.improvement_areas, next_steps: result.turn.next_steps,
+        evidence: result.turn.evidence, unanswered_areas: result.turn.unanswered_areas,
       } : null;
       setActive({ ...active, status: report ? "submitted" : "in_progress", transcript: result.transcript, answer_count: result.answerCount, ai_report: report });
       setDrafts(value => ({ ...value, [active.id]: "" }));
@@ -166,6 +172,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
         <div className="feedback-columns"><div><h4>Strengths</h4><ul>{(report?.strengths ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div>
           <div><h4>Areas to explore</h4><ul>{(report?.improvement_areas ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div></div>
         <h4>Suggested next steps</h4><ul>{(report?.next_steps ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul>
+        <InterviewReportEvidence report={report} />
         <p className="privacy-note">The inviting employer can review your transcript. AI feedback does not decide hiring outcomes.</p>
       </div>
       <details className="panel"><summary>Review your interview transcript</summary><JobInterviewEvidence transcript={active.transcript} /></details>
@@ -177,8 +184,8 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       <div className="workspace-toolbar"><button className="button button-secondary" onClick={exit} disabled={busy}>← Pause and exit</button>
         <span className={"pill " + (online ? "pill-green" : "pill-amber")}>{online ? "Online" : "Offline"}</span></div>
       <div className="interview-room-grid"><div className="room-main">
-        <div className="panel question-panel"><div className="room-progress-label"><span>Question {Math.min(active.answer_count + 1, 6)} of 6</span><span>{active.answer_count} answered</span></div>
-          <div className="room-progress" aria-label={active.answer_count + " of 6 answers saved"}>{Array.from({length: 6}, (_, i) => <span key={i} className={i < active.answer_count ? "done" : i === active.answer_count ? "current" : ""} />)}</div>
+        <div className="panel question-panel"><div className="room-progress-label"><span>Question {Math.min(active.answer_count + 1, settings.length)} of {settings.length}</span><span>{active.answer_count} answered</span></div>
+          <div className="room-progress" aria-label={`${active.answer_count} of ${settings.length} answers saved`}>{Array.from({length: settings.length}, (_, i) => <span key={i} className={i < active.answer_count ? "done" : i === active.answer_count ? "current" : ""} />)}</div>
           <span className="eyebrow">ZORA INTERVIEWER</span><h2>{question ? questionText(question.content) : "Your next question is unavailable."}</h2>
           {readAvailable && <button className="button button-secondary" type="button" onClick={readQuestion}>Read question aloud</button>}
         </div>
@@ -207,8 +214,8 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       <div className="interview-hero"><div><span className="eyebrow">INTERVIEW SETUP</span><h2>{active.jobs?.title ?? "Job interview"}</h2>
         <p>{active.jobs?.employer_company_name ?? "Inviting employer"} · {active.jobs?.role_family?.replaceAll("-", " ") ?? "Technical role"}</p></div></div>
       <div className="setup-grid"><div className="panel"><h3>What to expect</h3><div className="setup-facts">
-        <div><span className="field-caption">Format</span><strong>Adaptive technical interview</strong></div>
-        <div><span className="field-caption">Length</span><strong>6 questions · allow around 15–25 minutes</strong></div>
+        <div><span className="field-caption">Focus</span><strong>{settings.focus.map(x => x.replaceAll("_", " ")).join(" · ")}</strong></div>
+        <div><span className="field-caption">Length</span><strong>{settings.length} questions · {settings.difficulty} difficulty</strong></div>
         <div><span className="field-caption">Interaction</span><strong>Text or browser voice</strong></div></div>
         <p>Questions respond to your answers and the job requirements. Take time to explain your reasoning. You can leave and return after submitting a turn.</p>
       </div><div className="panel"><h3>Before you begin</h3><p>Your answers are sent to Zora’s configured AI provider and the saved transcript is available to the inviting employer. Optional dictation asks your browser for microphone access and may use its speech service. Zora does not record audio. AI feedback supports human review.</p>
@@ -219,13 +226,13 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }
 
   return <section className="job-interview-workspace">
-    {error && <p className="assessment-alert" role="alert">{error}</p>}
-    {loading ? <p className="muted">Loading interview invitations…</p> : items.length === 0 ?
+    {error && <div className="assessment-alert" role="alert">{error} <button className="button button-secondary" onClick={() => void load()}>Retry</button></div>}
+    {loading ? <p className="muted">Loading interview invitations…</p> : error ? null : items.length === 0 ?
       <div className="empty-state">No AI interview invitations yet. Employers may invite you after shortlisting your application.</div> :
       <div className="invitation-grid">{items.map(item => <article className="panel invitation-card" key={item.id}>
         <div className="evidence-meta"><span className="eyebrow">JOB INTERVIEW</span><span className={"pill " + (item.status === "submitted" ? "pill-green" : item.status === "cancelled" ? "pill-amber" : "pill-blue")}>{item.status.replaceAll("_", " ")}</span></div>
         <h3>{item.jobs?.title ?? "Job interview"}</h3><p className="muted">{item.jobs?.employer_company_name ?? "Inviting employer"} · {item.jobs?.role_family?.replaceAll("-", " ") ?? "Technical role"}</p>
-        <p>{item.answer_count}/6 answers saved</p>
+        <p>{item.answer_count}/{item.interview_settings?.length ?? 6} answers saved</p>
         {item.status === "invited" && <button className="button button-primary" onClick={() => { setConsent(false); open(item); }}>Review setup →</button>}
         {item.status === "in_progress" && <button className="button button-primary" onClick={() => open(item)}>Continue interview →</button>}
         {item.status === "submitted" && <button className="button button-secondary" onClick={() => open(item)}>View results →</button>}

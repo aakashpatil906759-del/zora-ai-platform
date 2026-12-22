@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { missingInterviewSettingsColumn, parseInterviewSettings } from "@/lib/job-interview-v2";
 
 async function employerContext() {
   const supabase = await createClient();
@@ -20,7 +21,10 @@ export async function GET() {
       .select("id,title,role_family,employment_type,workplace_type,location,description,requirements,salary_min,salary_max,status,published_at,created_at")
       .eq("employer_id", user!.id).order("created_at", { ascending: false });
     if (error) throw error;
-    return NextResponse.json({ jobs: data ?? [] });
+    const settings = await supabase.from("jobs").select("id,interview_settings").eq("employer_id", user!.id);
+    if (settings.error && !missingInterviewSettingsColumn(settings.error)) throw settings.error;
+    const byId = new Map((settings.data ?? []).map(row => [row.id, row.interview_settings]));
+    return NextResponse.json({ jobs: (data ?? []).map(job => ({ ...job, interview_settings: byId.get(job.id) })), interviewSettingsAvailable: !settings.error });
   } catch { return NextResponse.json({ error: "Could not load jobs. Check the database configuration." }, { status: 503 }); }
 }
 
@@ -45,7 +49,9 @@ export async function POST(request: Request) {
     if (!["full_time", "contract"].includes(String(employmentType)) || !["remote", "hybrid", "onsite"].includes(String(workplaceType))) return NextResponse.json({ error: "Choose a valid employment and workplace type." }, { status: 400 });
     if (location.length < 2 || location.length > 120 || description.length < 80 || description.length > 10000) return NextResponse.json({ error: "Enter a location and a description of 80–10,000 characters." }, { status: 400 });
     if ((salaryMin !== null && (!Number.isSafeInteger(salaryMin) || salaryMin < 0)) || (salaryMax !== null && (!Number.isSafeInteger(salaryMax) || salaryMax < 0)) || (salaryMin !== null && salaryMax !== null && salaryMax < salaryMin)) return NextResponse.json({ error: "Enter a valid annual salary range in INR." }, { status: 400 });
-    const details = { title, role_family: roleFamily.trim(), employment_type: employmentType, workplace_type: workplaceType, location, description, requirements, salary_min: salaryMin, salary_max: salaryMax, updated_at: new Date().toISOString() };
+    const interviewSettings = input.interviewSettings === undefined ? undefined : parseInterviewSettings(input.interviewSettings);
+    if (interviewSettings === null) return NextResponse.json({ error: "Choose a valid interview length, difficulty and at least one focus area." }, { status: 400 });
+    const details = { title, role_family: roleFamily.trim(), employment_type: employmentType, workplace_type: workplaceType, location, description, requirements, salary_min: salaryMin, salary_max: salaryMax, ...(interviewSettings ? { interview_settings: interviewSettings } : {}), updated_at: new Date().toISOString() };
     if (typeof input.jobId === "string") {
       const { data: current } = await supabase.from("jobs").select("id,status,published_at").eq("id", input.jobId).eq("employer_id", user!.id).maybeSingle();
       if (!current) return NextResponse.json({ error: "Job not found." }, { status: 404 });
@@ -62,7 +68,10 @@ export async function POST(request: Request) {
     }).select("id,title,status").single();
     if (error) throw error;
     return NextResponse.json({ job: data }, { status: 201 });
-  } catch { return NextResponse.json({ error: "Could not save the job. Check the details and database configuration." }, { status: 500 }); }
+  } catch (error) {
+    if (error && typeof error === "object" && missingInterviewSettingsColumn(error)) return NextResponse.json({ error: "Apply migration 0031 to save interview settings." }, { status: 503 });
+    return NextResponse.json({ error: "Could not save the job. Check the details and database configuration." }, { status: 500 });
+  }
 }
 
 export async function PATCH(request: Request) {

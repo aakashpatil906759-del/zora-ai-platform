@@ -1,11 +1,33 @@
 # Zora project status
 
-**Current milestone:** Full Stack work sample practice. See `docs/FULL_STACK_PRACTICE_V1.md` for setup and validation scope. Traditional technology hiring remains the first marketplace priority.
+**Current milestone:** Job interview V2 and workspace improvements. See `docs/JOB_INTERVIEW_V2.md` for setup and validation scope.
 
-## Full Stack practice v1
+## Reliability follow-up
 
-- Added a reusable work sample blueprint and a 20-minute candidate practice workspace with four scenarios, tab-local drafts, self-review and worksheet export.
-- Official Full Stack submissions, administrator review and qualification are not implemented. No migration is needed for practice.
+- Checked the definitions in migrations 0024–0031 against the workspace query contracts. Added offline checks for the named routines, notification columns, event types and job settings column. These checks do not establish the state of a deployed database.
+- Notifications now distinguish a missing `user_notifications` table from other database failures. Migration 0027 creates the table, 0029 and 0030 extend its event types, and 0031 adds `jobs.interview_settings`. Apply only missing migrations in ascending order manually.
+- Interview provider errors now use the same recognized quota, model, configuration, request and rate-limit categories as resume review. Server diagnostics contain only the status and recognized identifiers.
+- Fixed introduction event categorization for email preferences. Added tests for dry-run option parsing, retry limits and delivery review decisions.
+- Typecheck, lint, 26 unit tests and the production build passed locally with placeholder build configuration. No migrations were applied and no live provider calls or emails were made in this follow-up.
+- The previously observed interview database permission error remains unresolved. Security review and authorization testing were not performed. Live migration state, interview execution, email delivery and admin history still need verification in the configured environment.
+
+## Job interview and workspace update
+
+- Added per-job interview length, difficulty and focus settings, captured when a session starts.
+- Reports include answer references and areas not demonstrated. Hiring decisions remain human-controlled.
+- Added notification read/unread controls, saved email preferences, and an optional scheduled delivery worker with a persistent local ledger.
+- Candidate overview shows profile completion and recent notifications. Talent cards explain explicit role, skill and location matches.
+- Added searchable review history for assessment and company decisions, with the latest saved AI evaluation review per attempt.
+- Migration 0031 is required for job settings. Live OpenAI requests returned insufficient credits. Authenticated candidate navigation was checked, while email delivery and admin history require operator configuration.
+
+## Full Stack assessment and practice
+
+- Added a 25-minute official Full Stack work-sample assessment with four separate, versioned prompts and candidate-side draft recovery.
+- Official submissions are stored in the existing private assessment attempt tables with server-side expiry and ownership checks.
+- The administrator assessment queue presents written responses and competency guidance; objective score fields remain null.
+- Qualification requires explicit administrator review, written notes and an audit record. General talent discovery also requires candidate opt-in and a verified employer.
+- The separate 20-minute practice workspace remains available and does not create a qualification.
+- Requires migration 0026 after migrations 0001–0025.
 
 ## Implemented
 - Next.js App Router, TypeScript, Supabase Auth, cookie session refresh and role-protected dashboards.
@@ -159,3 +181,34 @@ Do not treat this scaffold as production-ready until the missing modules and sec
 - Candidate and employer application views show the same stage timeline and shared feedback. AI interview summaries do not move applications.
 - Existing applications are seeded with one snapshot of their known current status; earlier stages are not inferred.
 - Requires applying migration 0023 after migrations 0001–0022. Use `docs/APPLICATION_WORKFLOW_V0_1.md` for the stage rules and manual smoke checks.
+
+
+## Application lifecycle and in-app notifications v0.1
+- Candidates can withdraw active applications or reapply to the same still-published job. The same application record is reused and stage history records the withdrawal/reapplication.
+- Withdrawing also cancels pending/accepted scheduled interviews and invited/in-progress AI interviews.
+- In-app notifications are created for new applications, application stage changes, interview scheduling/acceptance/decline/cancellation, and AI interview invitations/submissions/cancellations.
+- Notifications are private to each recipient, support read/unread state, and are shown in the workspace top bar.
+- Email/SMS/push delivery and interview rescheduling are not included.
+- Requires migration 0027 after migrations 0001–0026.
+
+
+## Additional technology role assessments v1
+- Added six role-specific work samples: Frontend Developer, Backend Developer, Data Analyst, DevOps Engineer, Machine Learning Engineer and QA Engineer.
+- Versioned generic definitions expose candidate prompts while keeping reviewer rubrics private.
+- All submissions use server-timed attempts and the existing admin human-review/audit process; score fields remain null.
+- Requires migration 0028 after migrations 0001–0027.
+
+
+## Candidate-controlled employer introductions v0.1
+- Verified employers can request a contact introduction only for a published job and a candidate who remains opted in and human-qualified for that role.
+- Candidates accept, decline or later revoke the introduction request.
+- Employer API returns the candidate's email only after explicit acceptance and only while discovery consent remains enabled.
+- Request actions are audit logged and both parties receive in-app notifications. Private request tables have no direct authenticated table access.
+- Requires migration 0029 after migrations 0001–0028.
+
+
+## Interview rescheduling and audit history v0.1
+- Employers can reschedule an existing interview without creating a duplicate.
+- Rescheduling clears the prior acceptance/decline, returns the invitation to pending, and notifies the candidate to confirm the new time.
+- An append-only event history records initial scheduling, changes and candidate responses.
+- Requires migration 0030 after migrations 0001–0029.

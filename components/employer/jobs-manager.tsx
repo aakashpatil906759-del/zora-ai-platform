@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { EmployerApplicantList } from "@/components/employer/applicant-list";
+import { defaultInterviewSettings, parseInterviewSettings, questionKinds, type InterviewSettings } from "@/lib/job-interview-v2";
 
 type Job = {
   id: string; title: string; role_family: string; employment_type: string; workplace_type: string;
   location: string; description: string; requirements: string[]; salary_min: number | null; salary_max: number | null;
   status: "draft" | "published" | "closed"; created_at: string;
+  interview_settings?: InterviewSettings;
 };
+const focusLabels = { technical: "Technical", behavioural: "Behavioural", problem_solving: "Problem-solving" };
 const roles = ["Software Engineer", "Python Backend Developer", "Full Stack Developer", "Frontend Developer", "Backend Developer",
   "Data Analyst", "Data Scientist", "Machine Learning Engineer", "DevOps Engineer", "QA Engineer", "Product Manager",
   "UI/UX Designer", "Sales Executive", "Marketing Specialist", "Customer Support", "Operations Associate",
@@ -30,6 +33,8 @@ export function EmployerJobsManager() {
   const [requirements, setRequirements] = useState("");
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
+  const [interviewSettings, setInterviewSettings] = useState<InterviewSettings>(defaultInterviewSettings);
+  const [interviewSettingsAvailable, setInterviewSettingsAvailable] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -38,6 +43,7 @@ export function EmployerJobsManager() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not load jobs.");
       setJobs(body.jobs ?? []);
+      setInterviewSettingsAvailable(body.interviewSettingsAvailable === true);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load jobs."); }
     finally { setLoading(false); }
   }, []);
@@ -46,11 +52,13 @@ export function EmployerJobsManager() {
   function reset() {
     setEditing(null); setTitle(""); setRoleFamily("Python Backend Developer"); setEmploymentType("full_time");
     setWorkplaceType("hybrid"); setLocation(""); setDescription(""); setRequirements(""); setSalaryMin(""); setSalaryMax("");
+    setInterviewSettings(defaultInterviewSettings);
   }
   function edit(job: Job) {
     setEditing(job); setTitle(job.title); setRoleFamily(job.role_family); setEmploymentType(job.employment_type);
     setWorkplaceType(job.workplace_type); setLocation(job.location); setDescription(job.description);
     setRequirements(job.requirements.join("\n")); setSalaryMin(job.salary_min?.toString() ?? ""); setSalaryMax(job.salary_max?.toString() ?? "");
+    setInterviewSettings(parseInterviewSettings(job.interview_settings) ?? defaultInterviewSettings);
     setError(""); setMessage("");
     document.getElementById("job-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -60,7 +68,7 @@ export function EmployerJobsManager() {
       const response = await fetch("/api/v1/employer/jobs", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobId: editing?.id, title, roleFamily, employmentType, workplaceType, location,
-          description, requirements: requirements.split("\n"), salaryMin, salaryMax, publish }),
+          description, requirements: requirements.split("\n"), salaryMin, salaryMax, ...(interviewSettingsAvailable ? { interviewSettings } : {}), publish }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not save job.");
@@ -101,6 +109,18 @@ export function EmployerJobsManager() {
       </div>
       <label className="form-field"><span>Job description * (minimum 80 characters)</span><textarea rows={7} value={description} onChange={e => setDescription(e.target.value)} maxLength={10000} /></label>
       <label className="form-field"><span>Key requirements (one per line)</span><textarea rows={4} value={requirements} onChange={e => setRequirements(e.target.value)} /></label>
+      {interviewSettingsAvailable ? <fieldset className="interview-settings"><legend>AI interview settings</legend>
+        <p className="muted">These settings apply when a candidate starts. Existing interviews keep their original settings.</p>
+        <div className="employer-job-grid">
+          <label className="form-field"><span>Answer turns</span><select value={interviewSettings.length} onChange={e => setInterviewSettings(s => ({ ...s, length: Number(e.target.value) }))}>
+            {[3, 4, 5, 6].map(n => <option key={n} value={n}>{n} turns</option>)}</select></label>
+          <label className="form-field"><span>Difficulty</span><select value={interviewSettings.difficulty} onChange={e => setInterviewSettings(s => ({ ...s, difficulty: e.target.value as InterviewSettings["difficulty"] }))}>
+            <option value="standard">Standard</option><option value="advanced">Advanced</option></select></label>
+        </div>
+        <div className="interview-focus-options">{questionKinds.map(kind => <label key={kind}><input type="checkbox" checked={interviewSettings.focus.includes(kind)}
+          disabled={interviewSettings.focus.length === 1 && interviewSettings.focus.includes(kind)} onChange={e => setInterviewSettings(s => ({ ...s,
+            focus: e.target.checked ? [...s.focus, kind] : s.focus.filter(x => x !== kind) }))} />{focusLabels[kind]}</label>)}</div>
+      </fieldset> : <p className="muted">Interviews use the six-turn default. Apply migration 0031 to configure job interview settings.</p>}
       <div className="employer-job-actions"><span>{editing ? "Changes apply to this job. Publish to make a draft or closed job visible." : "Publishing makes this job visible to signed-in candidates."}</span>
         <div><button className="button button-secondary" disabled={saving} onClick={() => void save(false)}>{saving ? "Saving…" : editing ? "Save changes" : "Save draft"}</button>
           {editing?.status !== "published" && <button className="button button-primary" disabled={saving} onClick={() => void save(true)}>Publish job</button>}</div></div>
