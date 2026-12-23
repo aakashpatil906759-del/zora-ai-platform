@@ -10,7 +10,7 @@ export function SiteNav() {
         <Link className="hide-mobile" href="/#how-it-works">How it works</Link>
         <Link className="hide-mobile" href="/#trust">Trust</Link>
         <Link href="/login">Log in</Link>
-        <Link className="button button-primary nav-cta" href="/signup">Join the network <span aria-hidden="true">↗</span></Link>
+        <Link className="button button-primary nav-cta" href="/pilot">Hiring pilot <span aria-hidden="true">↗</span></Link>
       </nav>
     </header>
   );

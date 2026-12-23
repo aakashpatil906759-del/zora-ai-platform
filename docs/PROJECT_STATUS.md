@@ -1,0 +1,37 @@
+# Zora pilot readiness
+
+## Scope
+
+The pilot focuses on one technology role and a human-reviewed hiring journey. PR #3 was merged into main before this milestone. The project owner reports that Supabase migrations have been completed. This milestone did not independently verify the deployed schema.
+
+## Implemented in this milestone
+
+- Replaced the public landing page with an employer-led pilot experience, candidate registration, a hiring journey, comparison and trust information.
+- Removed claims about recording, automated coding checks and integrated AI assessments that the current work-sample workflow does not support.
+- Added a pilot inquiry page that prepares an email draft using a configured public business inbox. It does not send or store inquiries automatically.
+- Added a walkthrough linking to the existing company, jobs and talent workspaces. The walkthrough requires real account data and does not create sample candidates or reports.
+- Added tests for inquiry draft creation and validation.
+
+## Existing workflows
+
+Candidate profiles, resume upload, applications, role work samples, human review, discovery preferences and introductions are implemented in the application. Employers have company verification, jobs, applicant review, talent discovery and interview tools. Administrators have verification and review queues and review history. These workflows require a configured Supabase deployment and suitable test accounts to verify end to end.
+
+## Validation
+
+- Typecheck and production build passed with placeholder Supabase configuration.
+- All 28 unit tests passed, including offline checks for selected workflow helpers and migration definitions.
+- Lint initially exhausted memory. The retry passed with a 1536 MB Node heap.
+- Local production-server smoke checks returned HTTP 200 for the landing, pilot and guide pages. The pilot form rendered with a test contact configuration.
+- No authenticated end-to-end, live AI, email delivery or deployed-schema checks were performed. The offline checks do not establish the state of a deployed database.
+
+## Remaining work
+
+- Set the public pilot contact inbox and verify the inquiry draft with a real email client. A user must send the draft themselves.
+- Verify candidate, employer and administrator workflows against a non-production Supabase project with test accounts. The previous interview workspace permission error has not been independently resolved here.
+- Verify live AI resume review and interview generation with a funded OpenAI project. The last observed request returned insufficient quota.
+- Verify interview reports against actual answers and review the complete pilot journey with a human reviewer.
+- Live email delivery and admin history database connectivity remain unverified. No email or production database changes were made during this milestone.
+- Security review, authorization testing and RLS testing were not performed. These require a separate review.
+- Assessment appeals, accommodations, independent rubric calibration and production retention and privacy processes remain incomplete.
+
+See [the pilot runbook](PILOT_RUNBOOK.md) and [schema rollout notes](WORKSPACE_SCHEMA_ROLLOUT.md).

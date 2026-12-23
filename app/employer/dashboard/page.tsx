@@ -24,7 +24,7 @@ export default async function EmployerDashboardPage() {
   return <DashboardShell profile={profile} role="employer" title="Employer overview">
     <div className="workspace-banner"><div><span className="eyebrow">EMPLOYER WORKSPACE</span><h1>Welcome, {profile.full_name.split(" ")[0]}.</h1>
       <p>Manage job openings, review applications and make informed hiring decisions.</p>
-      <div className="actions"><a href="#jobs" className="button button-primary">Manage jobs →</a><a href="#talent" className="button button-secondary">Explore talent</a></div>
+      <div className="actions"><a href="#jobs" className="button button-primary">Manage jobs →</a><a href="#talent" className="button button-secondary">Explore talent</a><Link href="/pilot/guide" className="button button-secondary">Pilot walkthrough</Link></div>
       </div><div className="banner-art" aria-hidden="true"><span>✳</span></div></div>
     <div className="stats-grid workspace-stats">
       <div className="stat-card"><span>Company status</span><strong>{label}</strong></div>

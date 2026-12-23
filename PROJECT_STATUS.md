@@ -1,5 +1,7 @@
 # Zora project status
 
+For the current pilot milestone, see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) and the [pilot runbook](docs/PILOT_RUNBOOK.md).
+
 **Current milestone:** Job interview V2 and workspace improvements. See `docs/JOB_INTERVIEW_V2.md` for setup and validation scope.
 
 ## Reliability follow-up
