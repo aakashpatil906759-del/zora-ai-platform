@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { AiProviderError, aiFailureResponse, assertAiConfigured, generateStructured } from "@/lib/ai-provider";
 
 type ChatMessage = { role: "assistant" | "user"; content: string };
 type RequestBody = {
@@ -78,26 +79,6 @@ function isInterviewTurn(value: unknown): value is InterviewTurn {
   );
 }
 
-function extractOutputText(payload: unknown): string | null {
-  if (!payload || typeof payload !== "object") return null;
-  const output = (payload as { output?: unknown }).output;
-  if (!Array.isArray(output)) return null;
-
-  for (const item of output) {
-    if (!item || typeof item !== "object") continue;
-    const content = (item as { content?: unknown }).content;
-    if (!Array.isArray(content)) continue;
-    for (const part of content) {
-      if (!part || typeof part !== "object") continue;
-      const typedPart = part as { type?: unknown; text?: unknown };
-      if (typedPart.type === "output_text" && typeof typedPart.text === "string") {
-        return typedPart.text;
-      }
-    }
-  }
-  return null;
-}
-
 function validateBody(value: unknown): RequestBody | null {
   if (!value || typeof value !== "object") return null;
   const body = value as Record<string, unknown>;
@@ -152,11 +133,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The request is invalid or the privacy acknowledgement is missing." }, { status: 400 });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
-    const model = process.env.OPENAI_MODEL;
-    if (!apiKey || !model) {
-      return NextResponse.json({ error: "Zora AI is not configured yet. Add OPENAI_API_KEY and OPENAI_MODEL to the server environment." }, { status: 503 });
-    }
+    assertAiConfigured();
 
     const supabase = await createClient();
     const { data: usageAllowed, error: usageError } = await supabase.rpc("consume_ai_interview_turn");
@@ -174,17 +151,7 @@ export async function POST(request: Request) {
       ? `Start a practice interview for the role family Python Backend Developer. Candidate-selected experience level: ${experienceLabel}. Ask the first practical technical question.`
       : `Continue the Python Backend Developer practice interview. Candidate-selected experience level: ${experienceLabel}. The candidate has now submitted ${answerCount} answer(s). ${answerCount >= MAX_ANSWER_COUNT ? "End the interview now with qualitative learning feedback." : "Ask one adaptive next question; do not end the interview yet."}`;
 
-    const upstream = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(35_000),
-      body: JSON.stringify({
-        model,
-        store: false,
+    const { value: parsed, provider } = await generateStructured({
         instructions: interviewerInstructions,
         input: [
           ...(body.messages ?? []).map((message) => ({ role: message.role, content: message.content })),
@@ -193,33 +160,11 @@ export async function POST(request: Request) {
         max_output_tokens: 900,
         text: {
           format: {
-            type: "json_schema",
             name: "zora_interview_turn",
-            strict: true,
             schema: outputSchema,
           },
         },
-      }),
     });
-
-    if (!upstream.ok) {
-      // Avoid logging candidate answers or provider response bodies.
-      console.error("Zora AI provider request failed with status:", upstream.status);
-      return NextResponse.json({ error: "The AI service could not complete this turn. Check the server model configuration and try again." }, { status: 502 });
-    }
-
-    const payload: unknown = await upstream.json();
-    const outputText = extractOutputText(payload);
-    if (!outputText) {
-      return NextResponse.json({ error: "The AI response was incomplete. Please try again." }, { status: 502 });
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(outputText);
-    } catch {
-      return NextResponse.json({ error: "The AI response could not be read. Please try again." }, { status: 502 });
-    }
 
     if (!isInterviewTurn(parsed)) {
       return NextResponse.json({ error: "The AI response did not match the expected interview format." }, { status: 502 });
@@ -238,12 +183,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The AI did not provide the closing feedback. Please retry." }, { status: 502 });
     }
 
-    return NextResponse.json({ turn: parsed, answerCount }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ turn: parsed, answerCount, provider }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof Error && error.name === "TimeoutError") {
-      return NextResponse.json({ error: "The AI service took too long to respond. Please try again." }, { status: 504 });
-    }
-    console.error("Zora AI interview route error:", error instanceof Error ? error.message : "Unknown error");
+    if (error instanceof AiProviderError) return NextResponse.json(aiFailureResponse(error), { status: error.status });
+    console.error("Zora AI interview request failed");
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }

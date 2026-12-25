@@ -1,5 +1,7 @@
 "use client";
 
+import { providerFallbackNotice } from "@/lib/ai-provider-notice";
+
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -27,6 +29,7 @@ export function PracticeInterview() {
   const [complete, setComplete] = useState(false);
   const [turn, setTurn] = useState<InterviewTurn | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const answerCount = useMemo(() => messages.filter((message) => message.role === "user").length, [messages]);
   const retryPending = Boolean(error) && messages.length > 0 && messages[messages.length - 1]?.role === "user";
@@ -46,7 +49,8 @@ export function PracticeInterview() {
           messages: nextMessages,
         }),
       });
-      const payload = await response.json() as { turn?: InterviewTurn; error?: string };
+      const payload = await response.json() as { turn?: InterviewTurn; error?: string; provider?: unknown };
+      setNotice(providerFallbackNotice(payload.provider));
       if (!response.ok || !payload.turn) {
         throw new Error(payload.error || "The interview could not continue.");
       }
@@ -120,6 +124,7 @@ export function PracticeInterview() {
       <div className="interview-disclaimer">
         <strong>This is not a hiring assessment.</strong> It does not produce a score, pass/fail decision or Zora qualification. Your answers are not saved to your Zora profile in this prototype.
       </div>
+      {notice && <p role="status">{notice}</p>}
 
       {!started && (
         <section className="panel interview-setup">
@@ -138,7 +143,7 @@ export function PracticeInterview() {
             <input type="checkbox" checked={consentAcknowledged} onChange={(event) => setConsentAcknowledged(event.target.checked)} />
             <span>I understand that my interview answers will be sent to the configured AI provider to generate questions and feedback. I will not enter passwords, contact details or sensitive personal information.</span>
           </label>
-          <p className="privacy-note">OpenAI states that API data is not used to train its models by default. Its standard abuse-monitoring logs may retain certain content for up to 30 days. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">Read the provider data controls</a>.</p>
+          <p className="privacy-note">The configured provider may be Google Gemini or OpenAI. If fallback is enabled, both may receive the request. Review the <a href="https://ai.google.dev/gemini-api/docs/usage-policies" target="_blank" rel="noreferrer">Google data terms</a> and <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">OpenAI data controls</a>.</p>
           <button className="button button-primary" type="button" onClick={startInterview} disabled={loading || !consentAcknowledged}>
             {loading ? "Preparing your interview…" : "Start AI practice interview →"}
           </button>
