@@ -5,7 +5,8 @@
 - New job interviews use a versioned adaptive question plan with bounded follow-ups and focus coverage. Existing V2 sessions continue on V2.
 - Reports require evidence references for every answer. The interview room checks saved progress after uncertain submissions and detects stale answer counts.
 - The existing OpenAI integration, job settings and database schema remain in use. No migrations or production changes are required. See [V3 setup and limits](JOB_INTERVIEW_V3.md).
-- Live provider and authenticated end-to-end verification remain outstanding. Simultaneous database saves can still race with the existing save function.
+- Live provider and authenticated end-to-end verification remain outstanding.
+- Migration 0032 checks interview progress under the existing row lock before saving. Stale submissions return a conflict. The migration is not applied automatically.
 - Local typecheck, lint, 34 unit tests and production build passed with placeholder build configuration. No live services or migrations were run.
 
 ## Scope
