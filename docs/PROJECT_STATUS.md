@@ -2,12 +2,16 @@
 
 ## Gemini provider integration
 
+- V3 Gemini generation now retries HTTP 503 at most twice with 500 ms and 1,000 ms backoff under the existing 35-second deadline. HTTP 429 quota and rate-limit failures are not retried. V3 does not automatically switch providers.
+- Interview generation precedes a single save attempt. Failed generation leaves the draft available for retry, and uncertain saves use the existing progress reconciliation. Atomic competing-save protection requires migration 0032 in the target database.
+- A local live synthetic V3 sequence completed all three questions and the evidence report after the retry change. No HTTP 503 was observed in that run. This exercised the provider path in memory, without authenticated routes or database saves. Mocked tests exercise 503 retries and exhaustion.
+
 - Added a configurable Gemini primary provider using the official Google Gen AI SDK. OpenAI remains selectable and can be enabled as an explicit fallback.
 - Job interviews, practice, resume review and profile suggestions use the shared structured-output adapter. Fallbacks are surfaced to the workspace and logged by category.
 - After the original PR validation, local live synthetic checks used `gemini-3.5-flash-lite` through the shared adapter. V3 question generation, a separately supplied three-answer evidence report, and the profile extraction JSON shape passed. These checks did not use candidate data or a deployed application.
 - A complete sequential V3 run has not passed reliably. One retry received HTTP 503 from Gemini during question generation. Earlier provider failures were not captured with an HTTP status. Live OpenAI fallback, authenticated routes, database saves and full application end-to-end flows remain unverified.
 - Migration `0032_atomic_interview_progress.sql` is a prerequisite for the atomic interview save flow. Its deployment state was not checked and no migrations were applied. See [provider setup](AI_PROVIDER_SETUP.md) and [V3 setup](JOB_INTERVIEW_V3.md).
-- Current local checks passed typecheck, lint and production build. Automated tests passed 43 with one opt-in PostgreSQL test skipped. Mocked tests cover provider failures, quota and fallback notices.
+- Current local checks passed typecheck, lint and production build. Automated tests passed 48 with one opt-in PostgreSQL test skipped. Mocked tests cover provider failures, quota, fallback notices, V3 retries and recovery.
 
 ## Interviewer V3 development
 

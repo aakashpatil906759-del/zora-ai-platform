@@ -1,8 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { describeResumeProviderError } from "./ai-resume-review-provider.ts";
+import { retryGeminiInterview503, type RetryDelay } from "./gemini-interview-retry.ts";
 
 export type AiProvider = "gemini" | "openai";
-export type AiFailure = "configuration" | "invalid_key" | "quota" | "rate_limit" | "timeout" | "model" | "invalid_response" | "provider";
+export type AiFailure = "configuration" | "invalid_key" | "quota" | "rate_limit" | "timeout" | "model" | "invalid_response" | "unavailable" | "provider";
 export type ProviderMetadata = { name: AiProvider; fallbackFrom?: AiProvider; primaryFailure?: AiFailure };
 export type StructuredRequest = {
   instructions: string;
@@ -19,6 +20,7 @@ const failureMessages: Record<AiFailure, string> = {
   timeout: "The AI provider took too long to respond. Please try again.",
   model: "The configured AI model is unavailable. Contact the workspace administrator.",
   invalid_response: "The AI provider returned an incomplete response. Please try again.",
+  unavailable: "Gemini is temporarily unavailable. Please try again.",
   provider: "The AI provider could not complete the request. Please try again later.",
 };
 
@@ -33,7 +35,7 @@ export class AiProviderError extends Error {
     this.primaryFailure = primaryFailure;
   }
   get status() { return this.category === "timeout" ? 504 : this.category === "rate_limit" ? 429 :
-    ["configuration", "invalid_key", "quota", "model"].includes(this.category) ? 503 : 502; }
+    ["configuration", "invalid_key", "quota", "model", "unavailable"].includes(this.category) ? 503 : 502; }
 }
 
 type Environment = Record<string, string | undefined>;
@@ -87,14 +89,19 @@ function classifyGemini(error: unknown, signal: AbortSignal): AiFailure {
   const status = detail?.status;
   const message = typeof detail?.message === "string" ? detail.message.toLowerCase() : "";
   if (status === 401 || status === 403 || /api.key.*(invalid|not valid|expired)|invalid.api.key/.test(message)) return "invalid_key";
-  if (status === 429) return /quota|resource.exhausted|billing/.test(message) ? "quota" : "rate_limit";
+  if (status === 429) {
+    // RESOURCE_EXHAUSTED alone also covers short-term request throttling.
+    if (/per[ _-]?(?:second|minute)|per[ _-]?\d+[ _-]?(?:seconds?|minutes?)/.test(message)) return "rate_limit";
+    return /quota|billing|credits?|per[ _-]?day|daily/.test(message) ? "quota" : "rate_limit";
+  }
   if (status === 404) return "model";
+  if (status === 503) return "unavailable";
   return "provider";
 }
 
 type Transport = (request: StructuredRequest, env: Environment, signal: AbortSignal) => Promise<string | null>;
 const geminiTransport: Transport = async (request, env, signal) => {
-  const client = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY! });
+  const client = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY!, httpOptions: { retryOptions: { attempts: 1 } } });
   const response = await client.models.generateContent(buildGeminiRequest(request, env.GEMINI_MODEL!, signal));
   return response.text ?? null;
 };
@@ -112,7 +119,8 @@ const openaiTransport: Transport = async (request, env, signal) => {
   return openAiText(await response.json());
 };
 
-type Dependencies = { env?: Environment; transports?: Partial<Record<AiProvider, Transport>>; warn?: (event: object) => void };
+type Dependencies = { env?: Environment; transports?: Partial<Record<AiProvider, Transport>>; warn?: (event: object) => void;
+  v3Interview?: boolean; retryDelay?: RetryDelay };
 export async function generateStructured(request: StructuredRequest, deps: Dependencies = {}): Promise<{ value: unknown; provider: ProviderMetadata }> {
   const env = deps.env ?? process.env;
   const config = providerConfiguration(env);
@@ -121,7 +129,8 @@ export async function generateStructured(request: StructuredRequest, deps: Depen
     if (!providerConfigured(name, env)) throw new AiProviderError(name, "configuration");
     const signal = AbortSignal.timeout(35_000);
     try {
-      const raw = await transports[name](request, env, signal);
+      const call = () => transports[name](request, env, signal);
+      const raw = name === "gemini" && deps.v3Interview ? await retryGeminiInterview503(call, signal, deps.retryDelay) : await call();
       if (!raw) throw new AiProviderError(name, "invalid_response");
       try { return JSON.parse(raw) as unknown; } catch { throw new AiProviderError(name, "invalid_response"); }
     } catch (error) {
@@ -133,7 +142,8 @@ export async function generateStructured(request: StructuredRequest, deps: Depen
   try { return { value: await run(config.name), provider: { name: config.name } }; }
   catch (error) {
     const failure = error instanceof AiProviderError ? error : new AiProviderError(config.name, "provider");
-    const eligible = ["quota", "rate_limit", "timeout", "invalid_response", "provider"].includes(failure.category);
+    // A V3 turn must never switch providers during recovery, even if fallback is configured.
+    const eligible = !deps.v3Interview && ["quota", "rate_limit", "timeout", "invalid_response", "unavailable", "provider"].includes(failure.category);
     if (config.fallback !== "openai" || !eligible) throw failure;
     (deps.warn ?? (event => console.warn("AI provider fallback", event)))({ from: config.name, to: "openai", category: failure.category });
     try { return { value: await run("openai"), provider: { name: "openai", fallbackFrom: config.name, primaryFailure: failure.category } }; }

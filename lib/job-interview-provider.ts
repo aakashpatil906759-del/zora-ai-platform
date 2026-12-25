@@ -37,7 +37,7 @@ export async function askJobInterviewer(job: InterviewJob, transcript: Interview
         ...transcript.map(m => ({ role: m.role, content: m.content })),
         { role: "user", content: `The candidate has answered ${answerCount} of ${settings.length} questions. ${task}` }],
       max_output_tokens: plan ? 1800 : 1400, text: { format: { name: plan ? "zora_job_interview_v3" : "zora_job_interview_v2", schema } },
-  });
+  }, { v3Interview: Boolean(plan) });
   const turn = plan ? parseV3Turn(value, answerCount, settings, plan) : parseInterviewTurn(value, answerCount, settings);
   if (!turn) throw new AiProviderError(provider.name, "invalid_response");
   return { turn: turn as InterviewTurn & Partial<Pick<V3Turn, "question_kind" | "strategy">>, provider };

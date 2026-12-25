@@ -82,10 +82,10 @@ test("an unavailable primary is surfaced when fallback is disabled or enabled", 
     openai: async () => '{"question":"Fallback"}',
   };
   await assert.rejects(generateStructured(request, { env, transports }), error =>
-    error instanceof AiProviderError && error.category === "provider" && error.status === 502 && !error.message.includes("upstream unavailable"));
+    error instanceof AiProviderError && error.category === "unavailable" && error.status === 503 && !error.message.includes("upstream unavailable"));
   const events = [];
   const result = await generateStructured(request, { env: { ...env, AI_FALLBACK_PROVIDER: "openai" }, transports, warn: event => events.push(event) });
-  assert.deepEqual(result.provider, { name: "openai", fallbackFrom: "gemini", primaryFailure: "provider" });
-  assert.deepEqual(events, [{ from: "gemini", to: "openai", category: "provider" }]);
-  assert.match(providerFallbackNotice(result.provider), /Gemini.*\(provider\).*OpenAI/);
+  assert.deepEqual(result.provider, { name: "openai", fallbackFrom: "gemini", primaryFailure: "unavailable" });
+  assert.deepEqual(events, [{ from: "gemini", to: "openai", category: "unavailable" }]);
+  assert.match(providerFallbackNotice(result.provider), /Gemini.*\(unavailable\).*OpenAI/);
 });

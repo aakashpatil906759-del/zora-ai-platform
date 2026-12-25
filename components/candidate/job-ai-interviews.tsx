@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { JobInterviewEvidence, questionText, type InterviewMessage } from "@/components/interview/job-interview-evidence";
 import { InterviewReportEvidence } from "@/components/interview/interview-report-evidence";
 import { defaultInterviewSettings, type InterviewSettings, type InterviewReport, type EvidenceObservation } from "@/lib/job-interview-v2";
-import { hasSavedAnswer } from "@/lib/job-interview-v3";
+import { InterviewGenerationError, interviewRecovery } from "@/lib/job-interview-recovery";
 import { providerFallbackNotice } from "@/lib/ai-provider-notice";
 
 type Report = InterviewReport;
@@ -40,6 +40,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   const [online, setOnline] = useState(true);
   const [pendingCheck, setPendingCheck] = useState<PendingCheck | null>(null);
   const pendingChecks = useRef<Record<string, PendingCheck>>({});
+  const submitting = useRef(false);
   const [notice, setNotice] = useState("");
   const recognition = useRef<Recognition | null>(null);
 
@@ -86,7 +87,10 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not update the interview.");
+    if (!response.ok) {
+      if (result.category && result.provider) throw new InterviewGenerationError(result.error || "AI generation failed.");
+      throw new Error(result.error || "Could not update the interview.");
+    }
     setNotice(providerFallbackNotice(result.provider));
     return result as { transcript: InterviewMessage[]; answerCount: number; turn: Turn; settings: InterviewSettings };
   }
@@ -102,14 +106,14 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
     try {
       const latest = await fetchInterview(pending.id);
       if (!latest) throw new Error("Interview unavailable.");
-      const saved = hasSavedAnswer(latest.transcript, pending.previousCount, pending.answer);
+      const recovery = interviewRecovery(latest.transcript, latest.answer_count, pending.previousCount, pending.answer);
       delete pendingChecks.current[pending.id];
       setActive(latest); setPendingCheck(null);
-      if (saved) {
+      if (recovery === "saved") {
         setAnswer(""); setDrafts(value => ({ ...value, [pending.id]: "" }));
         setError(""); setNotice("Your answer was saved. The interview is up to date.");
       } else {
-        setError(latest.answer_count !== pending.previousCount
+        setError(recovery === "changed"
           ? "Progress changed in another session. Review the current question and your draft before continuing."
           : `${pending.reason} Your answer was not found in the saved conversation. Review your draft before retrying.`);
       }
@@ -120,12 +124,15 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }
 
   async function start(item: Interview) {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true); setError("");
     try {
       const result = await post({ action: "start", interviewId: item.id, consentAcknowledged: consent });
       setActive({ ...item, status: "in_progress", transcript: result.transcript, answer_count: result.answerCount, interview_settings: result.settings });
       setAnswer(""); setConsent(false); await load();
     } catch (e) {
+      if (e instanceof InterviewGenerationError) { setError(e.message); return; }
       try {
         const latest = await fetchInterview(item.id);
         if (latest && (latest.status === "in_progress" || latest.status === "submitted")) {
@@ -134,7 +141,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       } catch { /* Keep the original error if progress is unavailable. */ }
       setError(e instanceof Error ? e.message : "Could not start the interview.");
     }
-    finally { setBusy(false); }
+    finally { submitting.current = false; setBusy(false); }
   }
 
   function open(item: Interview) {
@@ -183,7 +190,8 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }
 
   async function submit() {
-    if (!active || pendingCheck || answer.trim().length < 10) return;
+    if (!active || pendingCheck || submitting.current || answer.trim().length < 10) return;
+    submitting.current = true;
     stopVoice(); setBusy(true); setError(""); setNotice("");
     try {
       const result = await post({ action: "answer", interviewId: active.id, answer, expectedAnswerCount: active.answer_count });
@@ -196,10 +204,14 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       setDrafts(value => ({ ...value, [active.id]: "" }));
       setAnswer(""); await load();
     } catch (e) {
+      if (e instanceof InterviewGenerationError) {
+        setError(`${e.message} Your draft is still here. Try again when ready.`);
+        return;
+      }
       const pending = { id: active.id, previousCount: active.answer_count, answer, reason: e instanceof Error ? e.message : "Submission failed." };
       pendingChecks.current[active.id] = pending;
       setPendingCheck(pending); await checkProgress(pending);
-    } finally { setBusy(false); }
+    } finally { submitting.current = false; setBusy(false); }
   }
 
   if (compact) {
@@ -274,7 +286,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
         <div><span className="field-caption">Length</span><strong>{settings.length} questions · {settings.difficulty} difficulty</strong></div>
         <div><span className="field-caption">Interaction</span><strong>Text or browser voice</strong></div></div>
         <p>Questions respond to your answers and the job requirements. Take time to explain your reasoning. You can leave and return after submitting a turn.</p>
-      </div><div className="panel"><h3>Before you begin</h3><p>Your answers are sent to the configured Google Gemini or OpenAI provider (both may receive the request if fallback is enabled) and the saved transcript is available to the inviting employer. Optional dictation asks your browser for microphone access and may use its speech service. Zora does not record audio. AI feedback supports human review.</p>
+      </div><div className="panel"><h3>Before you begin</h3><p>Your answers are sent to the configured Google Gemini or OpenAI provider and the saved transcript is available to the inviting employer. Optional dictation asks your browser for microphone access and may use its speech service. Zora does not record audio. AI feedback supports human review.</p>
         <label className="consent-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>I consent to this use of my answers and will avoid sensitive personal information.</span></label>
         <button className="button button-primary" disabled={!consent || busy || !online} onClick={() => void start(active)}>{busy ? "Preparing…" : "Start interview →"}</button>
       </div></div>{error && <p className="assessment-alert" role="alert">{error}</p>}

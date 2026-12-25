@@ -5,6 +5,7 @@ import { AiProviderError, aiFailureResponse } from "@/lib/ai-provider";
 import { defaultInterviewSettings, missingInterviewSettingsColumn, parseInterviewSettings, questionKindAt, settingsFromTranscript } from "@/lib/job-interview-v2";
 import { interviewerVersion, planV3Question } from "@/lib/job-interview-v3";
 import { isInterviewProgressConflict, matchesExpectedAnswerCount } from "@/lib/job-interview-progress";
+import { generateAndSaveInterviewTurn } from "@/lib/job-interview-recovery";
 
 type Message = InterviewMessage;
 
@@ -100,15 +101,17 @@ export async function POST(request: Request) {
     if(usageAllowed!==true)return NextResponse.json({error:"You have reached the AI interview usage limit. Please try again later."},{status:429});
     const version=interviewerVersion(transcript,body.action==="start");
     const plan=version===3 ? planV3Question(settings,transcript,answerCount) : undefined;
-    const {turn,provider}=await askJobInterviewer(job,transcript,answerCount,settings,plan);
-    if(!turn.session_complete)transcript=[...transcript,{role:"assistant",content:turn.question+"\n\nCompetency: "+turn.competency,
-      question_kind:version===3 ? turn.question_kind : questionKindAt(settings,answerCount),
-      ...(version===3?{interviewer_version:3,strategy:turn.strategy || undefined}:{}),
-      ...(answerCount===0?{interview_config:settings}:{})}];
-    const {error:saveError}=await supabase.rpc("candidate_save_job_ai_interview",{
-      p_interview_id:body.interviewId,p_transcript:transcript,p_answer_count:answerCount,
-      p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?`job-ai-interview-v${version}`:"",p_report:turn.session_complete?{version,summary:turn.feedback_summary,strengths:turn.strengths,improvement_areas:turn.improvement_areas,next_steps:turn.next_steps,evidence:turn.evidence,unanswered_areas:turn.unanswered_areas}:null
-    });
+    const {generated:{turn,provider},saved:{error:saveError}}=await generateAndSaveInterviewTurn(
+      () => askJobInterviewer(job,transcript,answerCount,settings,plan), async ({turn}) => {
+        if(!turn.session_complete)transcript=[...transcript,{role:"assistant",content:turn.question+"\n\nCompetency: "+turn.competency,
+          question_kind:version===3 ? turn.question_kind : questionKindAt(settings,answerCount),
+          ...(version===3?{interviewer_version:3,strategy:turn.strategy || undefined}:{}),
+          ...(answerCount===0?{interview_config:settings}:{})}];
+        return await supabase.rpc("candidate_save_job_ai_interview",{
+          p_interview_id:body.interviewId,p_transcript:transcript,p_answer_count:answerCount,
+          p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?`job-ai-interview-v${version}`:"",p_report:turn.session_complete?{version,summary:turn.feedback_summary,strengths:turn.strengths,improvement_areas:turn.improvement_areas,next_steps:turn.next_steps,evidence:turn.evidence,unanswered_areas:turn.unanswered_areas}:null
+        });
+      });
     if(saveError){
       if(isInterviewProgressConflict(saveError.message))return NextResponse.json({error:"Interview progress changed. Refresh the saved conversation before continuing."},{status:409});
       console.error("Interview save failed",saveError.message);return NextResponse.json({error:"Could not save your interview. Please retry."},{status:503});
