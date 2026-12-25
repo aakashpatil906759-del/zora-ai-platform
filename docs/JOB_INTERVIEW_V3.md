@@ -17,4 +17,4 @@ The client sends its expected answer count to detect stale submissions. Migratio
 
 The PostgreSQL concurrency test is opt-in. Set `ZORA_TEST_DATABASE_URL` to a disposable local database named `zora_interview_test` and run `npm test`. It exercises the migration's progress guard with two connections and a synthetic interview table.
 
-V3 continues to use the server-side OpenAI Responses integration, existing consent and usage controls, and optional browser speech. It does not provide streaming voice or audio recording. Live generation and authenticated end-to-end testing require a configured non-production environment and funded provider access.
+V3 uses the configured server-side AI provider, existing consent and usage controls, and optional browser speech. See [provider setup](AI_PROVIDER_SETUP.md) for Gemini and optional OpenAI configuration. It does not provide streaming voice or audio recording. Live generation and authenticated end-to-end testing require a configured non-production environment and available provider quota.
