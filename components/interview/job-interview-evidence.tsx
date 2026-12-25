@@ -1,4 +1,4 @@
-export type InterviewMessage = { role: string; content: string };
+export type InterviewMessage = { role: string; content: string; question_kind?: string; strategy?: string; interviewer_version?: number };
 
 export function questionText(content: string) {
   return content.split("\n\nCompetency: ")[0];

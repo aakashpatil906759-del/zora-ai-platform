@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { askJobInterviewer, InterviewProviderError, type InterviewMessage, type InterviewJob } from "@/lib/job-interview-provider";
 import { defaultInterviewSettings, missingInterviewSettingsColumn, parseInterviewSettings, questionKindAt, settingsFromTranscript } from "@/lib/job-interview-v2";
+import { interviewerVersion, planV3Question } from "@/lib/job-interview-v3";
 
 type Message = InterviewMessage;
 
@@ -16,7 +17,7 @@ async function context() {
 export async function GET(request: Request) {
   try {
     const {supabase,user,role,response}=await context(); if(response)return response;
-    const url=new URL(request.url), applicationId=url.searchParams.get("applicationId"), jobId=url.searchParams.get("jobId");
+    const url=new URL(request.url), applicationId=url.searchParams.get("applicationId"), jobId=url.searchParams.get("jobId"), interviewId=url.searchParams.get("interviewId");
     let query=supabase.from("job_ai_interviews").select("id,application_id,job_id,candidate_id,employer_id,status,transcript,ai_report,employer_review,employer_reviewed_at,answer_count,created_at,submitted_at,jobs(title,role_family,description,requirements,employer_company_name)");
     if(role==="candidate") query=query.eq("candidate_id",user!.id);
     else {
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
     }
     if(applicationId) query=query.eq("application_id",applicationId);
     if(jobId) query=query.eq("job_id",jobId);
+    if(interviewId) query=query.eq("id",interviewId);
     const {data,error}=await query.order("created_at",{ascending:false}).limit(100);
     if(error)throw error;
     const jobIds=[...new Set((data??[]).filter(item=>item.status==="invited").map(item=>item.job_id))];
@@ -86,6 +88,7 @@ export async function POST(request: Request) {
       if(session.status!=="invited" && !(session.status==="in_progress"&&transcript.length===0))return NextResponse.json({error:"This interview has already started."},{status:409});
     } else {
       if(session.status!=="in_progress")return NextResponse.json({error:"This interview is not active."},{status:409});
+      if(body.expectedAnswerCount!==undefined && body.expectedAnswerCount!==answerCount)return NextResponse.json({error:"Interview progress changed. Refresh the saved conversation before continuing."},{status:409});
       if(typeof body.answer!=="string"||body.answer.trim().length<10||body.answer.length>3000)return NextResponse.json({error:"Answer must be 10–3,000 characters."},{status:400});
       if(answerCount>=settings.length)return NextResponse.json({error:"The interview has reached its answer limit."},{status:409});
       transcript=[...transcript,{role:"user",content:body.answer.trim()}]; answerCount++;
@@ -93,12 +96,16 @@ export async function POST(request: Request) {
     const {data:usageAllowed,error:usageError}=await supabase.rpc("consume_ai_interview_turn");
     if(usageError){console.error("AI interviewer rate limiter unavailable",usageError.message);return NextResponse.json({error:"AI interview usage controls are unavailable. Apply the required database migrations."},{status:503});}
     if(usageAllowed!==true)return NextResponse.json({error:"You have reached the AI interview usage limit. Please try again later."},{status:429});
-    const turn=await askJobInterviewer(job,transcript,answerCount,settings);
+    const version=interviewerVersion(transcript,body.action==="start");
+    const plan=version===3 ? planV3Question(settings,transcript,answerCount) : undefined;
+    const turn=await askJobInterviewer(job,transcript,answerCount,settings,plan);
     if(!turn.session_complete)transcript=[...transcript,{role:"assistant",content:turn.question+"\n\nCompetency: "+turn.competency,
-      question_kind:questionKindAt(settings,answerCount),...(answerCount===0?{interview_config:settings}:{})}];
+      question_kind:version===3 ? turn.question_kind : questionKindAt(settings,answerCount),
+      ...(version===3?{interviewer_version:3,strategy:turn.strategy || undefined}:{}),
+      ...(answerCount===0?{interview_config:settings}:{})}];
     const {error:saveError}=await supabase.rpc("candidate_save_job_ai_interview",{
       p_interview_id:body.interviewId,p_transcript:transcript,p_answer_count:answerCount,
-      p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?"job-ai-interview-v2":"",p_report:turn.session_complete?{version:2,summary:turn.feedback_summary,strengths:turn.strengths,improvement_areas:turn.improvement_areas,next_steps:turn.next_steps,evidence:turn.evidence,unanswered_areas:turn.unanswered_areas}:null
+      p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?`job-ai-interview-v${version}`:"",p_report:turn.session_complete?{version,summary:turn.feedback_summary,strengths:turn.strengths,improvement_areas:turn.improvement_areas,next_steps:turn.next_steps,evidence:turn.evidence,unanswered_areas:turn.unanswered_areas}:null
     });
     if(saveError){console.error("Interview save failed",saveError.message);return NextResponse.json({error:"Could not save your interview. Please retry."},{status:503});}
     return NextResponse.json({turn,answerCount,transcript,settings},{headers:{"Cache-Control":"no-store"}});

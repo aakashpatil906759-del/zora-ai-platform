@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { JobInterviewEvidence, questionText, type InterviewMessage } from "@/components/interview/job-interview-evidence";
 import { InterviewReportEvidence } from "@/components/interview/interview-report-evidence";
 import { defaultInterviewSettings, type InterviewSettings, type InterviewReport, type EvidenceObservation } from "@/lib/job-interview-v2";
+import { hasSavedAnswer } from "@/lib/job-interview-v3";
 
 type Report = InterviewReport;
 type Interview = {
@@ -14,6 +15,7 @@ type Interview = {
   jobs: { title: string; role_family: string; employer_company_name: string | null } | null;
 };
 type Turn = { session_complete: boolean; feedback_summary: string; strengths: string[]; improvement_areas: string[]; next_steps: string[]; evidence: EvidenceObservation[]; unanswered_areas: string[] };
+type PendingCheck = { id: string; previousCount: number; answer: string; reason: string };
 type Recognition = {
   lang: string; interimResults: boolean; maxAlternatives: number;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
@@ -35,6 +37,9 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   const [speechAvailable, setSpeechAvailable] = useState(false);
   const [readAvailable, setReadAvailable] = useState(false);
   const [online, setOnline] = useState(true);
+  const [pendingCheck, setPendingCheck] = useState<PendingCheck | null>(null);
+  const pendingChecks = useRef<Record<string, PendingCheck>>({});
+  const [notice, setNotice] = useState("");
   const recognition = useRef<Recognition | null>(null);
 
   const stopVoice = useCallback(() => {
@@ -84,21 +89,64 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
     return result as { transcript: InterviewMessage[]; answerCount: number; turn: Turn; settings: InterviewSettings };
   }
 
+  async function fetchInterview(id: string): Promise<Interview | undefined> {
+    const response = await fetch(`/api/v1/job-ai-interviews?interviewId=${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not check saved progress.");
+    const body = await response.json() as { interviews?: Interview[] };
+    return body.interviews?.find(item => item.id === id);
+  }
+
+  async function checkProgress(pending: PendingCheck) {
+    try {
+      const latest = await fetchInterview(pending.id);
+      if (!latest) throw new Error("Interview unavailable.");
+      const saved = hasSavedAnswer(latest.transcript, pending.previousCount, pending.answer);
+      delete pendingChecks.current[pending.id];
+      setActive(latest); setPendingCheck(null);
+      if (saved) {
+        setAnswer(""); setDrafts(value => ({ ...value, [pending.id]: "" }));
+        setError(""); setNotice("Your answer was saved. The interview is up to date.");
+      } else {
+        setError(latest.answer_count !== pending.previousCount
+          ? "Progress changed in another session. Review the current question and your draft before continuing."
+          : `${pending.reason} Your answer was not found in the saved conversation. Review your draft before retrying.`);
+      }
+    } catch {
+      setPendingCheck(pending);
+      setError("We could not confirm whether your answer was saved. Check saved progress before retrying.");
+    }
+  }
+
   async function start(item: Interview) {
     setBusy(true); setError("");
     try {
       const result = await post({ action: "start", interviewId: item.id, consentAcknowledged: consent });
       setActive({ ...item, status: "in_progress", transcript: result.transcript, answer_count: result.answerCount, interview_settings: result.settings });
       setAnswer(""); setConsent(false); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not start the interview."); }
+    } catch (e) {
+      try {
+        const latest = await fetchInterview(item.id);
+        if (latest && (latest.status === "in_progress" || latest.status === "submitted")) {
+          setActive(latest); setConsent(false); setNotice("Your interview is ready to continue."); return;
+        }
+      } catch { /* Keep the original error if progress is unavailable. */ }
+      setError(e instanceof Error ? e.message : "Could not start the interview.");
+    }
     finally { setBusy(false); }
   }
 
-  function open(item: Interview) { stopVoice(); setAnswer(drafts[item.id] ?? ""); setActive(item); setError(""); }
+  function open(item: Interview) {
+    stopVoice(); setAnswer(drafts[item.id] ?? ""); setActive(item); setError(""); setNotice("");
+    const pending = pendingChecks.current[item.id];
+    if (pending) {
+      setAnswer(pending.answer); setPendingCheck(pending); setBusy(true);
+      void checkProgress(pending).finally(() => setBusy(false));
+    }
+  }
   function exit() {
     stopVoice();
     if (active) setDrafts(value => ({ ...value, [active.id]: answer }));
-    setAnswer(""); setActive(null); setConsent(false); setError(""); void load();
+    setAnswer(""); setActive(null); setConsent(false); setError(""); setNotice(""); setPendingCheck(null); void load();
   }
 
   const question = active?.transcript.filter(m => m.role === "assistant").at(-1);
@@ -133,10 +181,10 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
   }
 
   async function submit() {
-    if (!active || answer.trim().length < 10) return;
-    stopVoice(); setBusy(true); setError("");
+    if (!active || pendingCheck || answer.trim().length < 10) return;
+    stopVoice(); setBusy(true); setError(""); setNotice("");
     try {
-      const result = await post({ action: "answer", interviewId: active.id, answer });
+      const result = await post({ action: "answer", interviewId: active.id, answer, expectedAnswerCount: active.answer_count });
       const report = result.turn.session_complete ? {
         summary: result.turn.feedback_summary, strengths: result.turn.strengths,
         improvement_areas: result.turn.improvement_areas, next_steps: result.turn.next_steps,
@@ -146,7 +194,9 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       setDrafts(value => ({ ...value, [active.id]: "" }));
       setAnswer(""); await load();
     } catch (e) {
-      setError((e instanceof Error ? e.message : "Could not submit the answer.") + " Refresh the interview list to check its saved state before retrying.");
+      const pending = { id: active.id, previousCount: active.answer_count, answer, reason: e instanceof Error ? e.message : "Submission failed." };
+      pendingChecks.current[active.id] = pending;
+      setPendingCheck(pending); await checkProgress(pending);
     } finally { setBusy(false); }
   }
 
@@ -186,7 +236,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       <div className="interview-room-grid"><div className="room-main">
         <div className="panel question-panel"><div className="room-progress-label"><span>Question {Math.min(active.answer_count + 1, settings.length)} of {settings.length}</span><span>{active.answer_count} answered</span></div>
           <div className="room-progress" aria-label={`${active.answer_count} of ${settings.length} answers saved`}>{Array.from({length: settings.length}, (_, i) => <span key={i} className={i < active.answer_count ? "done" : i === active.answer_count ? "current" : ""} />)}</div>
-          <span className="eyebrow">ZORA INTERVIEWER</span><h2>{question ? questionText(question.content) : "Your next question is unavailable."}</h2>
+          <span className="eyebrow">ZORA INTERVIEWER{question?.strategy === "follow_up" ? " · FOLLOW-UP" : ""}</span><h2>{question ? questionText(question.content) : "Your next question is unavailable."}</h2>
           {readAvailable && <button className="button button-secondary" type="button" onClick={readQuestion}>Read question aloud</button>}
         </div>
         <form className="panel answer-panel" onSubmit={e => { e.preventDefault(); void submit(); }}>
@@ -195,7 +245,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
           <textarea id="job-ai-answer" rows={7} maxLength={3000} minLength={10} value={answer} onChange={e => setAnswer(e.target.value)} disabled={busy} placeholder="Write your answer here…" />
           <div className="answer-form-footer"><span className="muted">{answer.length}/3000</span>
             {speechAvailable && <button className="button button-secondary" type="button" onClick={dictate} disabled={busy}>{voiceState === "listening" ? "Stop listening" : "Dictate answer"}</button>}
-            <button className="button button-primary" disabled={busy || !online || answer.trim().length < 10}>{busy ? "Submitting…" : "Submit answer →"}</button></div>
+            <button className="button button-primary" disabled={busy || !!pendingCheck || !online || answer.trim().length < 10}>{busy ? "Submitting…" : "Submit answer →"}</button></div>
         </form>
       </div><aside className="room-side"><div className="interviewer-presence"><div className={"voice-orb " + voiceState} aria-hidden="true"><span /></div>
         <strong>Zora AI interviewer</strong><span role="status">{voiceState === "speaking" ? "Speaking" : voiceState === "listening" ? "Listening" : busy ? "Preparing next turn" : "Ready"}</span></div>
@@ -203,7 +253,10 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
           <p className="privacy-note">Submitted answers are saved and shared with the inviting employer. Browser voice services may process speech. Zora does not store audio recordings.</p>
         </div></aside></div>
       <details className="panel" open><summary>Saved conversation</summary><JobInterviewEvidence transcript={active.transcript} /></details>
-      {error && <div className="assessment-alert" role="alert">{error} <button className="button button-secondary" onClick={exit}>Return to interview list</button></div>}
+      {notice && <p role="status">{notice}</p>}
+      {error && <div className="assessment-alert" role="alert">{error} {pendingCheck
+        ? <button className="button button-secondary" disabled={busy || !online} onClick={() => { setBusy(true); void checkProgress(pendingCheck).finally(() => setBusy(false)); }}>Check saved progress</button>
+        : <button className="button button-secondary" onClick={exit}>Return to interview list</button>}</div>}
       {answer && <p className="privacy-note">Your draft stays in this page while you pause. Only submitted answers are saved to the server.</p>}
     </section>;
   }
