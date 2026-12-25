@@ -1,5 +1,11 @@
 # Zora pilot readiness
 
+## Gemini provider integration
+
+- Added a configurable Gemini primary provider using the official Google Gen AI SDK. OpenAI remains selectable and can be enabled as an explicit fallback.
+- Job interviews, practice, resume review and profile suggestions use the shared structured-output adapter. Fallbacks are surfaced to the workspace and logged by category.
+- Live Gemini connectivity and model/schema compatibility require a configured API project and remain unverified. See [provider setup](AI_PROVIDER_SETUP.md).
+
 ## Interviewer V3 development
 
 - New job interviews use a versioned adaptive question plan with bounded follow-ups and focus coverage. Existing V2 sessions continue on V2.

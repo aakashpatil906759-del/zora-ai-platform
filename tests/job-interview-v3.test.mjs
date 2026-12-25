@@ -53,11 +53,15 @@ test("recovery acknowledges only the exact answer at the expected position", () 
 
 test("provider requests and validates V3 structured output without a live API", async t => {
   const previousKey = process.env.OPENAI_API_KEY, previousModel = process.env.OPENAI_MODEL;
+  const previousProvider = process.env.AI_PROVIDER, previousFallback = process.env.AI_FALLBACK_PROVIDER;
+  process.env.AI_PROVIDER = "openai"; process.env.AI_FALLBACK_PROVIDER = "none";
   process.env.OPENAI_API_KEY = "test-placeholder";
   process.env.OPENAI_MODEL = "test-model";
   t.after(() => {
     if (previousKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previousKey;
     if (previousModel === undefined) delete process.env.OPENAI_MODEL; else process.env.OPENAI_MODEL = previousModel;
+    if (previousProvider === undefined) delete process.env.AI_PROVIDER; else process.env.AI_PROVIDER = previousProvider;
+    if (previousFallback === undefined) delete process.env.AI_FALLBACK_PROVIDER; else process.env.AI_FALLBACK_PROVIDER = previousFallback;
   });
   const valid = { ...turn, question_kind: "technical", strategy: "new_topic" };
   let request;
@@ -66,9 +70,11 @@ test("provider requests and validates V3 structured output without a live API", 
     return Response.json({ output: [{ content: [{ type: "output_text", text: JSON.stringify(valid) }] }] });
   });
   const job = { title: "Backend Developer", role_family: "Backend", description: "Build APIs", requirements: ["SQL"] };
-  assert.deepEqual(await askJobInterviewer(job, [], 0, settings, planV3Question(settings, [], 0)), valid);
+  const result = await askJobInterviewer(job, [], 0, settings, planV3Question(settings, [], 0));
+  assert.deepEqual(result.turn, valid);
+  assert.deepEqual(result.provider, { name: "openai" });
   assert.equal(request.text.format.name, "zora_job_interview_v3");
   assert.equal(request.store, false);
   valid.strategy = "follow_up";
-  await assert.rejects(askJobInterviewer(job, [], 0, settings, planV3Question(settings, [], 0)), /AI_INVALID_RESPONSE/);
+  await assert.rejects(askJobInterviewer(job, [], 0, settings, planV3Question(settings, [], 0)), /incomplete response/);
 });

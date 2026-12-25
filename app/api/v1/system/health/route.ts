@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { providerConfiguration, providerConfigured } from "@/lib/ai-provider";
 
 export async function GET() {
   const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -24,13 +25,15 @@ export async function GET() {
     }
   }
 
+  let aiConfigured = false;
+  try { aiConfigured = providerConfigured(providerConfiguration().name); } catch { /* Invalid configuration. */ }
   return NextResponse.json(
     {
       app: "zora",
       status: issues.length === 0 ? "configured" : "needs_configuration",
       supabase: { configured: Boolean(rawUrl && publishableKey && projectHost), projectHost, issues },
-      aiProfileAssistant: { configured: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL) },
-      aiInterviewPractice: { configured: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL) },
+      aiProfileAssistant: { configured: aiConfigured },
+      aiInterviewPractice: { configured: aiConfigured },
       note: "This endpoint checks environment configuration only. It does not expose API keys, test upstream connectivity, or verify database migrations.",
     },
     { headers: { "Cache-Control": "no-store" } },

@@ -8,7 +8,7 @@ The application source is included in this repository.
 
 1. Install Node.js 24 or newer.
 2. Copy `.env.example` to `.env.local`.
-3. Add your own Supabase project URL and publishable key. Add an OpenAI API key only if you want to use the AI features.
+3. Add your own Supabase project URL and publishable key. Configure AI using the [Gemini and OpenAI setup guide](docs/AI_PROVIDER_SETUP.md) if you want to use AI features.
 4. Apply SQL migrations in `supabase/migrations` in ascending order. If your Supabase project already has earlier migrations applied, run only the missing ones.
 5. Install and start:
 

@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import { applyResumeSuggestions, resumeSections, type ResumeDecision, type ResumeSuggestion } from "@/lib/resume-review";
+import { providerFallbackNotice } from "@/lib/ai-provider-notice";
 
 export function ResumeWorkspace() {
   const [text, setText] = useState("");
@@ -9,6 +10,7 @@ export function ResumeWorkspace() {
   const [consent, setConsent] = useState(false);
   const [working, setWorking] = useState<"file" | "review" | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [suggestions, setSuggestions] = useState<ResumeSuggestion[] | null>(null);
   const [decisions, setDecisions] = useState<ResumeDecision[]>([]);
   const [filter, setFilter] = useState<string>("All");
@@ -40,7 +42,7 @@ export function ResumeWorkspace() {
   }
 
   async function review() {
-    setWorking("review"); setError("");
+    setWorking("review"); setError(""); setNotice("");
     try {
       const response = await fetch("/api/v1/ai-resume/review", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -48,6 +50,7 @@ export function ResumeWorkspace() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not review the resume.");
+      setNotice(providerFallbackNotice(body.provider));
       const next = body.suggestions as ResumeSuggestion[];
       setText(text.trim()); setSuggestions(next); setDecisions(next.map(s => ({ status: "pending", after: s.after })));
       setFilter("All"); setPreview(false);
@@ -75,6 +78,7 @@ export function ResumeWorkspace() {
   }
 
   return <section className="panel resume-workspace" id="resume-workspace">
+    {notice && <p role="status">{notice}</p>}
     <div className="panel-header"><div><span className="eyebrow">RESUME WORKSPACE</span><h2>Review your resume</h2>
       <p className="muted">Extract a copy, review suggestions and export only the edits you confirm.</p></div></div>
     {!suggestions && <>
@@ -86,7 +90,7 @@ export function ResumeWorkspace() {
       <p className="privacy-note">Check the extracted text for accuracy. Scanned PDFs may require pasted text. The original profile resume is managed separately below.</p>
       <label className="workspace-field"><span>Target role</span><input value={role} maxLength={100} onChange={e => setRole(e.target.value)} placeholder="e.g. Python Backend Developer" /></label>
       <label className="consent-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
-        <span>I consent to sending this text and target role to Zora’s configured AI provider for suggestions. I will verify every change.</span></label>
+        <span>I consent to sending this text and target role to the configured Google Gemini or OpenAI provider (both may receive the request if fallback is enabled) for suggestions. I will verify every change.</span></label>
       <button className="button button-primary" disabled={Boolean(working) || !consent || text.trim().length < 100 || role.trim().length < 2}
         onClick={() => void review()}>{working === "review" ? "Preparing suggestions…" : "Generate suggestions →"}</button>
     </>}

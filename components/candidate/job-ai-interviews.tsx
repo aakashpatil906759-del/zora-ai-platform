@@ -6,6 +6,7 @@ import { JobInterviewEvidence, questionText, type InterviewMessage } from "@/com
 import { InterviewReportEvidence } from "@/components/interview/interview-report-evidence";
 import { defaultInterviewSettings, type InterviewSettings, type InterviewReport, type EvidenceObservation } from "@/lib/job-interview-v2";
 import { hasSavedAnswer } from "@/lib/job-interview-v3";
+import { providerFallbackNotice } from "@/lib/ai-provider-notice";
 
 type Report = InterviewReport;
 type Interview = {
@@ -86,6 +87,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not update the interview.");
+    setNotice(providerFallbackNotice(result.provider));
     return result as { transcript: InterviewMessage[]; answerCount: number; turn: Turn; settings: InterviewSettings };
   }
 
@@ -219,6 +221,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
       <div className="interview-hero result-hero"><div><span className="eyebrow">INTERVIEW RESULTS</span><h2>Interview submitted</h2>
         <p>{active.jobs?.title ?? "Job interview"} · {active.answer_count} answers saved</p></div><span className="pill pill-green">Complete</span></div>
       <div className="panel"><span className="eyebrow">AI SUMMARY</span><h3>Evidence and feedback</h3><p>{report?.summary ?? "No saved summary is available."}</p>
+        {notice && <p role="status">{notice}</p>}
         <div className="feedback-columns"><div><h4>Strengths</h4><ul>{(report?.strengths ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div>
           <div><h4>Areas to explore</h4><ul>{(report?.improvement_areas ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul></div></div>
         <h4>Suggested next steps</h4><ul>{(report?.next_steps ?? []).map((v,i) => <li key={i}>{v}</li>)}</ul>
@@ -271,7 +274,7 @@ export function CandidateJobAIInterviews({ compact = false }: { compact?: boolea
         <div><span className="field-caption">Length</span><strong>{settings.length} questions · {settings.difficulty} difficulty</strong></div>
         <div><span className="field-caption">Interaction</span><strong>Text or browser voice</strong></div></div>
         <p>Questions respond to your answers and the job requirements. Take time to explain your reasoning. You can leave and return after submitting a turn.</p>
-      </div><div className="panel"><h3>Before you begin</h3><p>Your answers are sent to Zora’s configured AI provider and the saved transcript is available to the inviting employer. Optional dictation asks your browser for microphone access and may use its speech service. Zora does not record audio. AI feedback supports human review.</p>
+      </div><div className="panel"><h3>Before you begin</h3><p>Your answers are sent to the configured Google Gemini or OpenAI provider (both may receive the request if fallback is enabled) and the saved transcript is available to the inviting employer. Optional dictation asks your browser for microphone access and may use its speech service. Zora does not record audio. AI feedback supports human review.</p>
         <label className="consent-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>I consent to this use of my answers and will avoid sensitive personal information.</span></label>
         <button className="button button-primary" disabled={!consent || busy || !online} onClick={() => void start(active)}>{busy ? "Preparing…" : "Start interview →"}</button>
       </div></div>{error && <p className="assessment-alert" role="alert">{error}</p>}

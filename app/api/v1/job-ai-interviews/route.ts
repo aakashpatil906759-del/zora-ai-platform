@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { askJobInterviewer, InterviewProviderError, type InterviewMessage, type InterviewJob } from "@/lib/job-interview-provider";
+import { askJobInterviewer, type InterviewMessage, type InterviewJob } from "@/lib/job-interview-provider";
+import { AiProviderError, aiFailureResponse } from "@/lib/ai-provider";
 import { defaultInterviewSettings, missingInterviewSettingsColumn, parseInterviewSettings, questionKindAt, settingsFromTranscript } from "@/lib/job-interview-v2";
 import { interviewerVersion, planV3Question } from "@/lib/job-interview-v3";
 import { isInterviewProgressConflict, matchesExpectedAnswerCount } from "@/lib/job-interview-progress";
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
     if(usageAllowed!==true)return NextResponse.json({error:"You have reached the AI interview usage limit. Please try again later."},{status:429});
     const version=interviewerVersion(transcript,body.action==="start");
     const plan=version===3 ? planV3Question(settings,transcript,answerCount) : undefined;
-    const turn=await askJobInterviewer(job,transcript,answerCount,settings,plan);
+    const {turn,provider}=await askJobInterviewer(job,transcript,answerCount,settings,plan);
     if(!turn.session_complete)transcript=[...transcript,{role:"assistant",content:turn.question+"\n\nCompetency: "+turn.competency,
       question_kind:version===3 ? turn.question_kind : questionKindAt(settings,answerCount),
       ...(version===3?{interviewer_version:3,strategy:turn.strategy || undefined}:{}),
@@ -112,13 +113,10 @@ export async function POST(request: Request) {
       if(isInterviewProgressConflict(saveError.message))return NextResponse.json({error:"Interview progress changed. Refresh the saved conversation before continuing."},{status:409});
       console.error("Interview save failed",saveError.message);return NextResponse.json({error:"Could not save your interview. Please retry."},{status:503});
     }
-    return NextResponse.json({turn,answerCount,transcript,settings},{headers:{"Cache-Control":"no-store"}});
+    return NextResponse.json({turn,answerCount,transcript,settings,provider},{headers:{"Cache-Control":"no-store"}});
   } catch(error) {
-    if(error instanceof Error&&error.message==="AI_NOT_CONFIGURED")return NextResponse.json({error:"AI interviewer is not configured. Add OPENAI_API_KEY and OPENAI_MODEL to the server environment."},{status:503});
-    if(error instanceof Error&&error.name==="TimeoutError")return NextResponse.json({error:"The AI interviewer timed out. Please retry."},{status:504});
-    if(error instanceof InterviewProviderError)return NextResponse.json({error:error.detail.message,category:error.detail.category},{status:error.detail.status});
-    if(error instanceof Error&&error.message==="AI_INVALID_RESPONSE")return NextResponse.json({error:"The interviewer returned an incomplete response. Please retry."},{status:502});
-    console.error("Job AI interview POST",error instanceof Error?error.message:"Unknown error");
+    if(error instanceof AiProviderError)return NextResponse.json(aiFailureResponse(error),{status:error.status});
+    console.error("Job AI interview request failed");
     return NextResponse.json({error:"Could not process the AI interview turn."},{status:502});
   }
 }
