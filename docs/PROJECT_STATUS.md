@@ -7,6 +7,7 @@
 - After the original PR validation, local live synthetic checks used `gemini-3.5-flash-lite` through the shared adapter. V3 question generation, a separately supplied three-answer evidence report, and the profile extraction JSON shape passed. These checks did not use candidate data or a deployed application.
 - A complete sequential V3 run has not passed reliably. One retry received HTTP 503 from Gemini during question generation. Earlier provider failures were not captured with an HTTP status. Live OpenAI fallback, authenticated routes, database saves and full application end-to-end flows remain unverified.
 - Migration `0032_atomic_interview_progress.sql` is a prerequisite for the atomic interview save flow. Its deployment state was not checked and no migrations were applied. See [provider setup](AI_PROVIDER_SETUP.md) and [V3 setup](JOB_INTERVIEW_V3.md).
+- Current local checks passed typecheck, lint and production build. Automated tests passed 43 with one opt-in PostgreSQL test skipped. Mocked tests cover provider failures, quota and fallback notices.
 
 ## Interviewer V3 development
 
@@ -15,7 +16,7 @@
 - Job settings and the existing transcript schema remain in use. Gemini adds no database migration. See [V3 setup and limits](JOB_INTERVIEW_V3.md).
 - Authenticated end-to-end verification remains outstanding.
 - Migration 0032 checks interview progress under the existing row lock before saving. Stale submissions return a conflict. The migration is not applied automatically.
-- Local typecheck, lint, 34 unit tests and production build passed with placeholder build configuration. No live services or migrations were run.
+- The earlier V3 milestone passed local typecheck, lint, 34 unit tests and production build with placeholder build configuration. No live services or migrations were run in that milestone.
 
 ## Scope
 
