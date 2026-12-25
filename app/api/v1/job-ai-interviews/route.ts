@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { askJobInterviewer, InterviewProviderError, type InterviewMessage, type InterviewJob } from "@/lib/job-interview-provider";
 import { defaultInterviewSettings, missingInterviewSettingsColumn, parseInterviewSettings, questionKindAt, settingsFromTranscript } from "@/lib/job-interview-v2";
 import { interviewerVersion, planV3Question } from "@/lib/job-interview-v3";
+import { isInterviewProgressConflict, matchesExpectedAnswerCount } from "@/lib/job-interview-progress";
 
 type Message = InterviewMessage;
 
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
       if(session.status!=="invited" && !(session.status==="in_progress"&&transcript.length===0))return NextResponse.json({error:"This interview has already started."},{status:409});
     } else {
       if(session.status!=="in_progress")return NextResponse.json({error:"This interview is not active."},{status:409});
-      if(body.expectedAnswerCount!==undefined && body.expectedAnswerCount!==answerCount)return NextResponse.json({error:"Interview progress changed. Refresh the saved conversation before continuing."},{status:409});
+      if(!matchesExpectedAnswerCount(body.expectedAnswerCount,answerCount))return NextResponse.json({error:"Interview progress changed or could not be confirmed. Refresh the saved conversation before continuing."},{status:409});
       if(typeof body.answer!=="string"||body.answer.trim().length<10||body.answer.length>3000)return NextResponse.json({error:"Answer must be 10–3,000 characters."},{status:400});
       if(answerCount>=settings.length)return NextResponse.json({error:"The interview has reached its answer limit."},{status:409});
       transcript=[...transcript,{role:"user",content:body.answer.trim()}]; answerCount++;
@@ -107,7 +108,10 @@ export async function POST(request: Request) {
       p_interview_id:body.interviewId,p_transcript:transcript,p_answer_count:answerCount,
       p_start:body.action==="start",p_complete:turn.session_complete,p_consent_version:body.action==="start"?`job-ai-interview-v${version}`:"",p_report:turn.session_complete?{version,summary:turn.feedback_summary,strengths:turn.strengths,improvement_areas:turn.improvement_areas,next_steps:turn.next_steps,evidence:turn.evidence,unanswered_areas:turn.unanswered_areas}:null
     });
-    if(saveError){console.error("Interview save failed",saveError.message);return NextResponse.json({error:"Could not save your interview. Please retry."},{status:503});}
+    if(saveError){
+      if(isInterviewProgressConflict(saveError.message))return NextResponse.json({error:"Interview progress changed. Refresh the saved conversation before continuing."},{status:409});
+      console.error("Interview save failed",saveError.message);return NextResponse.json({error:"Could not save your interview. Please retry."},{status:503});
+    }
     return NextResponse.json({turn,answerCount,transcript,settings},{headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     if(error instanceof Error&&error.message==="AI_NOT_CONFIGURED")return NextResponse.json({error:"AI interviewer is not configured. Add OPENAI_API_KEY and OPENAI_MODEL to the server environment."},{status:503});

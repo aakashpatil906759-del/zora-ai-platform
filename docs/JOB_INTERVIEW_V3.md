@@ -13,6 +13,8 @@ New job interviews use V3 when the candidate starts. Existing in-progress interv
 
 After a submission error, the room checks the saved transcript for the exact answer at the expected position. If the check fails, submission remains paused until progress can be checked. If another session changed progress, the candidate is asked to review the current question and draft. Draft text remains in page memory and is lost on refresh or closing the page.
 
-The client sends its expected answer count to detect stale submissions. The existing database save function does not provide an atomic compare-and-swap, so simultaneous requests can still race. A database-level concurrency change would require a separately reviewed migration.
+The client sends its expected answer count to detect stale submissions. Migration 0032 checks the next count while the save function holds the interview row lock. A competing save receives a conflict and the API returns HTTP 409. Apply the migration before deploying the updated application. Older clients without an expected count must refresh before submitting.
+
+The PostgreSQL concurrency test is opt-in. Set `ZORA_TEST_DATABASE_URL` to a disposable local database named `zora_interview_test` and run `npm test`. It exercises the migration's progress guard with two connections and a synthetic interview table.
 
 V3 continues to use the server-side OpenAI Responses integration, existing consent and usage controls, and optional browser speech. It does not provide streaming voice or audio recording. Live generation and authenticated end-to-end testing require a configured non-production environment and funded provider access.
